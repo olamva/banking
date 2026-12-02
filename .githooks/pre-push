@@ -14,5 +14,5 @@ done
 [ -z "$(git status --porcelain)" ] || { echo "pre-push: commit or remove the local changes. The checks test the working tree." >&2; exit 1; }
 
 git fetch -q origin main || true
-RELEASE_EXEMPT=$(gh pr view --json labels -q 'any(.labels[]; .name == "no release")' 2>/dev/null || echo true) pnpm --silent release:check
+RELEASE_EXEMPT=$(gh pr view --json labels,state -q 'if .state == "OPEN" then any(.labels[]; .name == "no release") else true end' 2>/dev/null || echo true) pnpm --silent release:check
 pnpm --silent check
