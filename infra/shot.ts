@@ -99,7 +99,7 @@ const clickable = (page: Page) =>
       if (!pointer && !roles.test(role) && !/^(a|button|summary)$/.test(tag))
         continue;
       if (el.parentElement?.closest("a,button,[role=button]")) continue;
-      const name = (el.getAttribute("aria-label") ?? el.innerText)
+      const name = (el.getAttribute("aria-label") ?? el.textContent ?? "")
         .trim()
         .replace(/\s+/g, " ")
         .slice(0, 40);

@@ -51,12 +51,24 @@ live_diff() {
   done
 }
 
+unrecorded_diff() {
+  local mine="$1" other="$2" f v
+  for f in $RULE_FILES; do
+    [ -f "$mine/$f.json" ] && [ -f "$other/$f.json" ] || continue
+    cmp -s "$mine/$f.json" "$other/$f.json" && continue
+    for v in "$mine"/.history/*-"$f".json; do
+      cmp -s "$v" "$mine/$f.json" && continue 2
+    done
+    printf '  %s\n' "$f.json"
+  done
+}
+
 stamps() {
-  sed -nE "s/^([0-9]+)-$1\.(json|dropped)\$/\1/p" | sort -u
+  sed -nE "s/^([0-9]+)-$1\.($2)\$/\1/p" | sort -u
 }
 
 only_stamps() {
-  comm -23 <(printf '%s\n' "$1" | stamps "$3") <(printf '%s\n' "$2" | stamps "$3")
+  comm -23 <(printf '%s\n' "$1" | stamps "$3" json) <(printf '%s\n' "$2" | stamps "$3" 'json|dropped')
 }
 
 when() {
