@@ -12,26 +12,35 @@ repo="$(dirname "$here")"
 . "$here/rules-lib.sh"
 
 remote="$(remote_history)"
-local="$(local_history "$repo/rules")"
 
 if [ -z "$remote" ]; then
   echo "the site holds no rule history yet — nothing to pull" >&2
   exit 0
 fi
 
-# The live file of a rule can only come from one side. Refuse rather than
-# choose, because the other side's edit has no second copy on this machine.
-ahead="$(behind_files "$local" "$remote")"
-if [ -n "$ahead" ] && [ "${1:-}" != "--force" ]; then
-  echo "this machine holds rule edits that the site does not:" >&2
-  echo "$ahead" >&2
-  echo "pass --force to take the site copy anyway, or deploy first" >&2
-  exit 1
-fi
+(cd "$repo" && node --input-type=module -e 'await (await import("./src/core/rules.ts")).recordEdits()')
+local="$(local_history "$repo/rules")"
 
-if [ -z "$(behind_files "$remote" "$local")" ] && [ "${1:-}" != "--force" ]; then
+take="$RULE_FILES"
+if [ "${1:-}" != "--force" ]; then
+  take="" both="" same=""
+  for f in $RULE_FILES; do
+    theirs="$(only_stamps "$remote" "$local" "$f")"
+    mine="$(only_stamps "$local" "$remote" "$f")"
+    if [ -n "$theirs" ] && [ -n "$mine" ]; then both+="  $f.json"$'\n'
+    elif [ -n "$theirs" ]; then take+=" $f"
+    elif [ -z "$mine" ]; then same+=" $f"
+    fi
+  done
+  if [ -n "$both" ]; then
+    echo "the site and this machine both changed these rule files:" >&2
+    printf '%s' "$both" >&2
+    echo "pass --force to take the site copy, then apply this machine's edits again from \`git -C rules log -p\`" >&2
+    exit 1
+  fi
+
   live="$(remote_live)"
-  moved="$(live_diff "$live" "$repo/rules")"
+  moved="$(RULE_FILES="$same" live_diff "$live" "$repo/rules")"
   rm -rf "$live"
   if [ -n "$moved" ]; then
     echo "this machine stands at another point in the rule history:" >&2
@@ -41,20 +50,18 @@ if [ -z "$(behind_files "$remote" "$local")" ] && [ "${1:-}" != "--force" ]; the
   fi
 fi
 
-if [ "${1:-}" != "--force" ]; then
-  live="$(remote_live)"
-  lost="$(unrecorded_diff "$repo/rules" "$live")"
-  rm -rf "$live"
-  if [ -n "$lost" ]; then
-    echo "this machine holds rule edits that no version records, and the site holds other content:" >&2
-    echo "$lost" >&2
-    echo "run \`pnpm rules:push\` first. If it refuses, pass --force and apply the edits again from \`git -C rules log -p\`" >&2
-    exit 1
-  fi
+if [ -z "$take" ]; then
+  echo "==> the site holds no rule edits that this machine lacks"
+  exit 0
 fi
 
-echo "==> download the rules"
-site_rsync -rt "$HOST:$SITE/rules/" "$repo/rules/"
+echo "==> download$(printf ' %s.json' $take)"
+mkdir -p "$repo/rules/.history"
+site_rsync -rt --ignore-existing "$HOST:$SITE/rules/.history/" "$repo/rules/.history/"
+for f in $take; do
+  site_rsync -ct "$HOST:$SITE/rules/$f.json" "$repo/rules/" 2>/dev/null || true
+  site_rsync -ct "$HOST:$SITE/rules/.history/$f.cursor" "$repo/rules/.history/" 2>/dev/null || true
+done
 
 # rules/ is a git repo on this machine with no remote. An edit there is only
 # durable once it is committed, and .history is ignored inside it.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -121,46 +121,30 @@ test("a file that one side lacks is not named", () => {
   assert.equal(differs(side({ giro: "{}" }), side({})), "");
 });
 
-const unrecorded = (mine: string, other: string): string =>
+const only = (mine: string, other: string, file: string): string =>
   execFileSync(
     "bash",
-    ["-c", `. "$0"; unrecorded_diff "$1" "$2"`, lib, mine, other],
+    ["-c", `. "$0"; only_stamps "$1" "$2" "$3"`, lib, mine, other, file],
     { encoding: "utf8" },
   );
 
-const versioned = (live: string, ...versions: string[]): string => {
-  const dir = side({ categories: live });
-  mkdirSync(join(dir, ".history"));
-  versions.forEach((body, i) =>
-    writeFileSync(
-      join(dir, ".history", at(1756300000000 + i, "categories")),
-      body,
-    ),
+test("a version that only this side holds is named", () => {
+  const shared = at(1756300000000, "payees");
+  assert.equal(
+    only([shared, at(1756400000000, "payees")].join("\n"), shared, "payees"),
+    "1756400000000\n",
   );
-  return dir;
-};
-
-test("a hand edit that the site would overwrite is named", () => {
-  const out = unrecorded(
-    versioned('{"a":"x/y"}', "{}"),
-    side({ categories: '{"b":"x/y"}' }),
-  );
-  assert.match(out, /categories\.json/);
 });
 
-test("a live file that a version holds is not named", () => {
+test("a version of another rule file is not named", () => {
+  assert.equal(only(at(1756400000000, "categories"), "", "payees"), "");
+});
+
+test("a version that the other side dropped is not named", () => {
   assert.equal(
-    unrecorded(
-      versioned("{}", '{"a":"x/y"}', "{}"),
-      side({ categories: '{"b":"x/y"}' }),
-    ),
+    only(at(1756400000000, "payees"), "1756400000000-payees.dropped", "payees"),
     "",
   );
-});
-
-test("a hand edit that the site already holds is not named", () => {
-  const body = '{"a":"x/y"}';
-  assert.equal(unrecorded(versioned(body), side({ categories: body })), "");
 });
 
 test("a name that is not a rule file is not compared", () => {

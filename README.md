@@ -85,7 +85,7 @@ Categories, merchants, accounts and countries each filter as two lists. In a pic
 
 The page lists subscriptions per subscription, not per charge. _Per month_ shows the last payment, not the average.
 
-Every rule save writes a snapshot to `rules/.history/`. _Undo the last change_ steps back one edit, and the version list restores any older state. Nothing leaves the history. The site edits its own copy, so `pnpm rules:push` stops when the site holds an edit that this machine does not, and it names `pnpm rules:pull`.
+Every rule save writes a snapshot to `rules/.history/`. _Undo the last change_ steps back one edit, and the version list restores any older state. Nothing leaves the history. The site edits its own copy, so `pnpm rules:push` stops when the site holds an edit that this machine does not, and it names `pnpm rules:pull`. The pull takes each file that only the site changed and stops only for a file that both sides changed.
 
 Refresh is the only control on the page that touches the network. It fetches the months that can still change and new Rema, Trumf, Gmail and Coop receipts. Then it rebuilds `data/banking.db` and reloads the page. A failed receipt source does not stop the others, and the page shows its error. One refresh runs at a time. A typical press is one bank request.
 
