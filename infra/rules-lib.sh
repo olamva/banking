@@ -71,6 +71,13 @@ only_stamps() {
   comm -23 <(printf '%s\n' "$1" | stamps "$3" json) <(printf '%s\n' "$2" | stamps "$3" 'json|dropped')
 }
 
+unseen_files() {
+  local f
+  for f in $RULE_FILES; do
+    [ -z "$(only_stamps "$1" "$2" "$f")" ] || printf '  %s\n' "$f.json"
+  done
+}
+
 when() {
   [ -n "$1" ] && [ "$1" != "0" ] || { echo "never"; return; }
   date -r "$(($1 / 1000))" -u +%Y-%m-%dT%H:%MZ

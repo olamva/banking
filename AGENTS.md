@@ -129,9 +129,10 @@ Write the snapshot and live file together in `save`. Keep the newest snapshot id
 Implement `undo` by copying the second-newest snapshot.
 
 Preserve the version comparisons in `infra/rules-lib.sh`.
-Make `pnpm rules:push` refuse to overwrite newer site rules.
+Make `pnpm rules:push` refuse when the site holds a version that this machine lacks.
 Make `pnpm rules:pull` refuse to overwrite newer local rules.
-Make `pnpm rules:pull` record hand edits first and merge per file. It takes a file that only the site changed, keeps a file that only this machine changed, and refuses a file that both sides changed.
+Make `pnpm rules:pull` merge per file. It takes a file that only the site changed, keeps a file that only this machine changed, and refuses a file that both sides changed.
+Make `pnpm rules:pull` record hand edits only after its checks pass. A refused pull writes nothing.
 Keep pull's local rule commit and rebuild. Never overwrite newer rules silently.
 
 ## Transfer exclusions

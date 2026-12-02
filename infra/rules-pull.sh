@@ -25,9 +25,13 @@ mkdir -p "$history"
 take="$RULE_FILES"
 if [ "${1:-}" = "--force" ]; then
   for f in $RULE_FILES; do
+    [ -n "$(printf '%s\n' "$remote" | stamps "$f" json)" ] || continue
     for s in $(only_stamps "$local" "$remote" "$f"); do
       : > "$history/$s-$f.dropped"
       rm -f "$history/$s-$f.json"
+    done
+    for s in $(comm -12 <(printf '%s\n' "$local" | stamps "$f" dropped) <(printf '%s\n' "$remote" | stamps "$f" json)); do
+      rm -f "$history/$s-$f.dropped"
     done
   done
 else
