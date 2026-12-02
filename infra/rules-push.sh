@@ -50,6 +50,7 @@ running_rev() {
 image_current() {
   [ -n "$1" ] && { ! git -C "$repo" cat-file -e "$1^{commit}" 2>/dev/null || git -C "$repo" diff --quiet "$1" origin/main -- "${inputs[@]}"; }
 }
+git -C "$repo" fetch -q origin main || true
 rev="$(running_rev)"
 if [ -z "$rev" ]; then
   echo "warning: cannot read the revision of the site image, so this does not wait for a new one" >&2
