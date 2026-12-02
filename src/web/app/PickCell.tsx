@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { highlighting } from "./DataTable.tsx";
+import { highlighting } from "./highlighting.ts";
 import { Button } from "./ui/button.tsx";
 
 interface PickCellProps {

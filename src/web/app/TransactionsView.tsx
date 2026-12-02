@@ -21,7 +21,7 @@ import {
   dropsItemsOnly,
   withoutItems,
 } from "../../core/itemExclusion.ts";
-import { pick } from "./Dashboard.tsx";
+import { pick } from "./pick.ts";
 import { ExcludedInfo } from "./Excluded.tsx";
 import { mapRules, type RulesApi } from "./data.ts";
 import { ItemSheet } from "./ItemSheet.tsx";

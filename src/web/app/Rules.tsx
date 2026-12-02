@@ -35,10 +35,10 @@ import {
   SelectValue,
 } from "./ui/select.tsx";
 import { useSidebar } from "./ui/sidebar.tsx";
+import { CategoryInput } from "./CategoryInput.tsx";
 import {
   AddForm,
   CELL,
-  CategoryInput,
   Entry,
   KEY_LABEL,
   PatternField,
