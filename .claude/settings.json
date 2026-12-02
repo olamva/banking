@@ -43,6 +43,7 @@
       "Bash(gh pr checks:*)",
       "Bash(gh run view:*)",
       "Bash(gh run list:*)",
+      "Bash(ssh banking:*)",
       "Bash(git fetch:*)",
       "Bash(git merge:*)",
       "Bash(pnpm install:*)",
