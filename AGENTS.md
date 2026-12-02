@@ -5,7 +5,7 @@ This repository serves one user.
 ## Complete the work
 
 Create a PR into `main`. Put feedback requests in its description.
-Add a release file to `src/web/app/release-notes/` for important features and major changes. The README gives its format.
+Add a release file to `src/web/app/release-notes/` for important features and major changes. The Releases section of `README.md` gives its format.
 Add a `patch` release for a fix or a small change that I can see in the app, such as a layout or a control.
 Decide on the release again before each push. A PR that grows can need a release that its first commit did not.
 Limit releases to changes in the app, including performance. Scripts, CI and terminal output get `no release`.
@@ -16,6 +16,7 @@ Use the `babysit-pr` skill after creating or updating the PR.
 Complete implementation, relevant tests, and a review of the final diff before merging.
 Fix failures and resolve review feedback within the requested scope.
 Enable auto-merge with `gh pr merge --auto --merge` after you create the PR.
+Commit and push every file, such as a papercut, before you enable auto-merge. A merged branch takes no more commits.
 For a change that needs visual approval, enable auto-merge only after I approve.
 Continue through these steps without asking for routine confirmation.
 Ask only when a missing decision, permission, or external failure prevents progress.
@@ -55,6 +56,8 @@ Ask where a new file belongs if its directory is unclear.
 Treat `data/raw/` as the source of truth. Analysis reads local data and never calls the bank API.
 Insert database rows only through `rebuild`. It empties the table and rebuilds from raw files.
 Never rely on transaction IDs across syncs. SB1 changes them on every fetch and when reservations book.
+Local `data/` stops at the last local refresh. Look for a newer transaction or receipt on the VM with `ssh banking`.
+Measure the speed of the hosted site on the VM. The VM is much slower than this Mac.
 
 Keep `/api/txns` reading only `data/banking.db`.
 Call the bank and receipt APIs only through `refresh` in `src/web/api.ts`.
@@ -126,8 +129,10 @@ Write the snapshot and live file together in `save`. Keep the newest snapshot id
 Implement `undo` by copying the second-newest snapshot.
 
 Preserve the version comparisons in `infra/rules-lib.sh`.
-Make `pnpm rules:push` refuse to overwrite newer site rules.
+Make `pnpm rules:push` refuse when the site holds a version that this machine lacks.
 Make `pnpm rules:pull` refuse to overwrite newer local rules.
+Make `pnpm rules:pull` merge per file. It takes a file that only the site changed, keeps a file that only this machine changed, and refuses a file that both sides changed.
+Make `pnpm rules:pull` record hand edits only after its checks pass. A refused pull writes nothing.
 Keep pull's local rule commit and rebuild. Never overwrite newer rules silently.
 
 ## Transfer exclusions

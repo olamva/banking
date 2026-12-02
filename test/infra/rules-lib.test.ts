@@ -121,6 +121,45 @@ test("a file that one side lacks is not named", () => {
   assert.equal(differs(side({ giro: "{}" }), side({})), "");
 });
 
+const only = (mine: string, other: string, file: string): string =>
+  execFileSync(
+    "bash",
+    ["-c", `. "$0"; only_stamps "$1" "$2" "$3"`, lib, mine, other, file],
+    { encoding: "utf8" },
+  );
+
+test("a version that only this side holds is named", () => {
+  const shared = at(1756300000000, "payees");
+  assert.equal(
+    only([shared, at(1756400000000, "payees")].join("\n"), shared, "payees"),
+    "1756400000000\n",
+  );
+});
+
+test("a version of another rule file is not named", () => {
+  assert.equal(only(at(1756400000000, "categories"), "", "payees"), "");
+});
+
+const unseen = (mine: string, other: string): string =>
+  execFileSync(
+    "bash",
+    ["-c", `. "$0"; unseen_files "$1" "$2"`, lib, mine, other],
+    { encoding: "utf8" },
+  );
+
+test("a file with a version the other side lacks is named, even when older", () => {
+  const shared = at(1756300000000, "categories");
+  const out = unseen(
+    [shared, at(1756400000000, "categories")].join("\n"),
+    [shared, at(1756500000000, "categories")].join("\n"),
+  );
+  assert.match(out, /categories\.json/);
+});
+
+test("a version that this side dropped is not named", () => {
+  assert.equal(only("1756400000000-payees.dropped", "", "payees"), "");
+});
+
 const unrecorded = (mine: string, other: string): string =>
   execFileSync(
     "bash",
@@ -161,6 +200,13 @@ test("a live file that a version holds is not named", () => {
 test("a hand edit that the site already holds is not named", () => {
   const body = '{"a":"x/y"}';
   assert.equal(unrecorded(versioned(body), side({ categories: body })), "");
+});
+
+test("a version that the other side dropped is not named", () => {
+  assert.equal(
+    only(at(1756400000000, "payees"), "1756400000000-payees.dropped", "payees"),
+    "",
+  );
 });
 
 test("a name that is not a rule file is not compared", () => {

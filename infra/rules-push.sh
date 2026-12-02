@@ -13,7 +13,7 @@ repo="$(dirname "$here")"
 remote="$(remote_history)"
 mine="$(local_history "$repo/rules")"
 
-ahead="$(behind_files "$remote" "$mine")"
+ahead="$(unseen_files "$remote" "$mine")"
 if [ -n "$ahead" ]; then
   echo "the site holds rule edits that this machine does not:" >&2
   echo "$ahead" >&2
