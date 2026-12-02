@@ -40,6 +40,32 @@ if [ -z "$(behind_files "$mine" "$remote")" ] && [ "${1:-}" != "--force" ]; then
   fi
 fi
 
+# A merge can ship code that reads these rules. Wait until the site runs an
+# image with the same inputs as origin/main. A revision this machine has not
+# fetched is newer, so it counts as current.
+read -ra inputs <<< "$(sed -n '/^    paths:/,/^  [a-z]/s/^      - //p' "$repo/.github/workflows/deploy.yml" | tr '\n' ' ')"
+running_rev() {
+  ssh "$HOST" "sudo podman container inspect --format '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' systemd-banking" 2>/dev/null | grep -x '[0-9a-f]\{40\}' || true
+}
+image_current() {
+  [ -n "$1" ] && { ! git -C "$repo" cat-file -e "$1^{commit}" 2>/dev/null || git -C "$repo" diff --quiet "$1" origin/main -- "${inputs[@]}"; }
+}
+git -C "$repo" fetch -q origin main || true
+rev="$(running_rev)"
+if [ -z "$rev" ]; then
+  echo "warning: cannot read the revision of the site image, so this does not wait for a new one" >&2
+elif ! image_current "$rev"; then
+  echo "==> waiting up to 8 minutes for the site to run the image of origin/main"
+  deadline=$((SECONDS + 480))
+  until image_current "$(running_rev)"; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      echo "the site does not run the image of origin/main after 8 minutes. Check the Deploy workflow, then run \`pnpm rules:push\` again." >&2
+      exit 1
+    fi
+    sleep 15
+  done
+fi
+
 # The rules never enter git. They reach the site only here, and every push
 # re-sends them, so an edit on the Mac cannot drift out of step.
 ssh "$HOST" "sudo -u banking mkdir -p $SITE/rules/.history $SITE/raw/receipts"

@@ -52,5 +52,5 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - run: |
-          docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" "$STAGE"
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" "$STAGE"
           docker push --all-tags "$IMAGE"
