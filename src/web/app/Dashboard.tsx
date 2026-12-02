@@ -1,22 +1,13 @@
 import {
-  Fragment,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
-import {
-  AXES,
   groupsOf,
   inRange,
   itemSpend,
   keepsItemsOnly,
   matchesFilters,
   searchAsItem,
-  type Axis,
   type Filters,
   type Period,
 } from "../../core/select.ts";
-import { dropNarrower } from "../../core/groups.ts";
 import { dropsItemsOnly, withoutItems } from "../../core/itemExclusion.ts";
 import { settledBounds } from "../../core/bounds.ts";
 import {
@@ -27,15 +18,13 @@ import {
   monthlySeries,
   subscriptionGroupsIn,
   totals,
-  visibleDeltas,
   withGaps,
   yearStats,
   type SeriesPoint,
-  type SubscriptionGroup,
 } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
-import { NoMatches, Panel, StatTile, deltaInfo } from "./Cards.tsx";
-import { DivergingBars, HorizontalBars } from "./Charts.tsx";
+import { Breakdowns } from "./Breakdowns.tsx";
+import { NoMatches, Panel } from "./Cards.tsx";
 import {
   GRAIN_LABEL,
   GRAIN_SUFFIX,
@@ -45,20 +34,14 @@ import {
 } from "./chartGroup.ts";
 import { mapRules, type RulesApi } from "./data.ts";
 import { Items } from "./Items.tsx";
-import { grossRows, onePerson, personView, type Labels } from "./person.ts";
+import { grossRows, onePerson, personView } from "./person.ts";
+import type { SetFilters } from "./pick.ts";
 import { SpendLines } from "./SpendLines.tsx";
 import type { Bucket } from "./axis.ts";
-import { SubscriptionsCard } from "./Transactions.tsx";
-import { categoryLabel, fmtNOK, perMonth, subcategoryLabel } from "./format.ts";
-import {
-  CategoryIcon,
-  ChangesIcon,
-  CounterpartyIcon,
-  MonthlyIcon,
-  RefundIcon,
-} from "./icons.ts";
+import { MonthlyIcon } from "./icons.ts";
 import { ChoiceToggle } from "./ChoiceToggle.tsx";
 import { ExcludedInfo, NothingCounted } from "./Excluded.tsx";
+import { Totals } from "./Totals.tsx";
 import type { Grain } from "./url.ts";
 
 const CARD_GRID =
@@ -66,225 +49,6 @@ const CARD_GRID =
 
 const CARD_GRID_3 =
   "grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-10 gap-y-8 [&>*:last-child:nth-child(3n+1)]:col-span-full";
-
-type SetFilters = Dispatch<SetStateAction<Filters>>;
-
-export const pick =
-  (onFilters: SetFilters, key: Axis) =>
-  (value: string, exclude = false) =>
-    onFilters((f) => {
-      const outKey = AXES[key];
-      const values: string[] = f[key];
-      const out: string[] = f[outKey];
-      const without = (list: string[]) => list.filter((v) => v !== value);
-
-      if (exclude)
-        return {
-          ...f,
-          [key]: without(values),
-          [outKey]: out.includes(value) ? without(out) : [...out, value],
-        };
-      const only = values.length === 1 && values[0] === value;
-      return dropNarrower({
-        ...f,
-        [key]: only ? [] : [value],
-        [outKey]: without(out),
-      });
-    });
-
-const slugsByLabel = (slugs: string[]) =>
-  new Map(slugs.map((s) => [categoryLabel(s), s]));
-
-type Stats = ReturnType<typeof monthStats>;
-
-interface TotalsProps extends Labels {
-  stats: Stats;
-  prev: Stats;
-  yearly: ReturnType<typeof yearStats> | null;
-  vsLabel?: string;
-  info?: ReactNode;
-}
-
-// Spent and Income each hide when that side of the period is empty. Net needs
-// both sides, or it only repeats the one tile above it.
-const TILES = [
-  ["totalOut", "Spent", false],
-  ["totalIn", "Income", true],
-  ["net", "Net", true],
-] as const;
-
-const tileSub = (
-  key: (typeof TILES)[number][0],
-  stats: Stats,
-  yearly: TotalsProps["yearly"],
-) =>
-  [
-    key === "totalOut" && stats.refunded > 0
-      ? `after ${fmtNOK(stats.refunded)} refunded`
-      : "",
-    yearly ? perMonth(yearly.averageMonth[key]) : "",
-  ]
-    .filter(Boolean)
-    .join(" · ") || undefined;
-
-const Totals = ({ stats, prev, yearly, vsLabel, info, names }: TotalsProps) => (
-  <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-full">
-    {TILES.map(([key, label, goodIfUp]) =>
-      (
-        key === "net"
-          ? stats.totalIn > 0 && stats.totalOut !== 0
-          : stats[key] !== 0
-      )
-        ? [
-            <StatTile
-              key={key}
-              label={names?.[key] ?? label}
-              value={fmtNOK(stats[key])}
-              sub={tileSub(key, stats, yearly)}
-              info={key === "totalOut" && info}
-              vs={vsLabel}
-              delta={
-                vsLabel ? deltaInfo(stats[key], prev[key], goodIfUp) : undefined
-              }
-            />,
-          ]
-        : [],
-    )}
-  </div>
-);
-
-interface BreakdownsProps {
-  stats: Stats;
-  groups: SubscriptionGroup[];
-  onFilters: SetFilters;
-  single: boolean;
-  grid: string;
-  vsLabel?: string;
-  minBars: number;
-}
-
-const Breakdowns = ({
-  stats,
-  groups,
-  onFilters,
-  single,
-  grid,
-  vsLabel,
-  minBars,
-}: BreakdownsProps) => {
-  const catBars = (
-    categories: Stats["categories"],
-    subcategories: Stats["subcategories"],
-  ) =>
-    categories.map((c) => {
-      const subs = subcategories
-        .filter((sub) => sub.category === c.category)
-        .map((sub) => ({
-          key: `${sub.category}/${sub.subcategory ?? ""}`,
-          label: subcategoryLabel(sub.category, sub.subcategory),
-          total: sub.total,
-        }));
-      const lone =
-        subs.length === 1 && subs[0]!.key.split("/")[1] !== ""
-          ? subs[0]!
-          : null;
-      return {
-        key: lone?.key ?? c.category,
-        label: lone?.label ?? categoryLabel(c.category),
-        total: c.total,
-        subs,
-      };
-    });
-  const cpBars = (list: Stats["topCounterparties"]) =>
-    list.map((c) => ({
-      label: c.counterparty,
-      total: c.total,
-      count: c.count,
-    }));
-  const cats = catBars(stats.categories, stats.subcategories);
-  const cps = cpBars(stats.topCounterparties);
-  const inCats = catBars(stats.incomeCategories, stats.incomeSubcategories);
-  const inCps = cpBars(stats.topIncomeCounterparties);
-  const refunds = cpBars(stats.topRefundCounterparties);
-  const deltas = visibleDeltas(stats.categoryDeltas).map((d) => ({
-    ...d,
-    category: categoryLabel(d.category),
-  }));
-
-  const slugOf = slugsByLabel([
-    ...stats.categories.map((c) => c.category),
-    ...stats.categoryDeltas.map((d) => d.category),
-  ]);
-  const onCategory = (slugOrLabel: string, meta: boolean) =>
-    pick(onFilters, "categories")(slugOf.get(slugOrLabel) ?? slugOrLabel, meta);
-  const onSubcategory = pick(onFilters, "categories");
-  const onMerchant = pick(onFilters, "merchants");
-
-  const sides = [
-    { tone: "spend", side: "Spending", cats, cps },
-    { tone: "income", side: "Income", cats: inCats, cps: inCps },
-  ] as const;
-
-  return (
-    <>
-      <div className={grid}>
-        {sides.map(({ tone, side, cats, cps }) => (
-          // A fragment adds no DOM child, so the grid still counts the cards.
-          <Fragment key={tone}>
-            {!single &&
-              (cats.length >= minBars ||
-                (cats[0]?.subs.length ?? 0) >= minBars) && (
-                <Panel title={`${side} by category`} icon={CategoryIcon}>
-                  <HorizontalBars
-                    items={cats}
-                    onPick={onCategory}
-                    onPickSub={onSubcategory}
-                    tone={tone}
-                  />
-                </Panel>
-              )}
-
-            {tone === "spend" && !single && deltas.length >= minBars && (
-              <Panel title={`Biggest changes vs ${vsLabel}`} icon={ChangesIcon}>
-                <DivergingBars deltas={deltas} onPick={onCategory} />
-              </Panel>
-            )}
-
-            {cps.length >= minBars && (
-              <Panel title={`${side} by merchant`} icon={CounterpartyIcon}>
-                <HorizontalBars items={cps} onPick={onMerchant} tone={tone} />
-              </Panel>
-            )}
-
-            {tone === "spend" && refunds.length >= minBars && (
-              <Panel
-                title="Refunds by merchant"
-                icon={RefundIcon}
-                description="Money back that lowers spending in its category."
-              >
-                <HorizontalBars
-                  items={refunds}
-                  onPick={onMerchant}
-                  tone="income"
-                />
-              </Panel>
-            )}
-          </Fragment>
-        ))}
-      </div>
-
-      {groups.length > 0 && (
-        <div className="mt-8">
-          <SubscriptionsCard
-            groups={groups}
-            onMerchant={onMerchant}
-            onCategory={pick(onFilters, "categories")}
-          />
-        </div>
-      )}
-    </>
-  );
-};
 
 const alignTo = (series: SeriesPoint[], compare: SeriesPoint[], p: Period) =>
   p.kind === "recent"

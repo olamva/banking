@@ -5,7 +5,9 @@ import { merchantOf } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
 import type { RulesApi } from "./data.ts";
 import { rowLabel, splitPair } from "./format.ts";
-import { FIELD, MatchTable, CategoryInput } from "./RuleFields.tsx";
+import { CategoryInput } from "./CategoryInput.tsx";
+import { MatchTable } from "./MatchNote.tsx";
+import { FIELD } from "./RuleFields.tsx";
 import { Button } from "./ui/button.tsx";
 import { Input } from "./ui/input.tsx";
 import {

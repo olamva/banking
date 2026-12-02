@@ -13,7 +13,6 @@ import { withItems } from "../../core/items.ts";
 import type { RuleFile } from "../../core/ruleFiles.ts";
 import {
   axisBounds,
-  clearFilters,
   distinctCategories,
   distinctMonths,
   distinctSubcategories,
@@ -24,19 +23,16 @@ import {
   period,
   pruneGroups,
   withGroupAt,
-  todayOslo,
   type Filters,
 } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
-import { AppSidebar, VIEWS, VIEW_LABEL } from "./AppSidebar.tsx";
+import { AppSidebar, VIEW_LABEL } from "./AppSidebar.tsx";
+import { appShortcuts } from "./appShortcuts.ts";
 import { BulkTransactions } from "./BulkTransactions.tsx";
-import { GROUP_SHORTCUT } from "./chartGroup.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import {
-  THEMES,
   mapRules,
   readTheme,
-  setTheme,
   useHideOnScroll,
   useRefresh,
   useRules,
@@ -45,12 +41,12 @@ import {
 } from "./data.ts";
 import {
   FilterButton,
-  FilterChips,
   axisSpecs,
   activeCount,
   groupLabels,
   type View,
 } from "./FilterBar.tsx";
+import { FilterChips } from "./FilterChips.tsx";
 import type { Scope } from "./FilterPanel.tsx";
 import { setCategoryHues, setLabels } from "./format.ts";
 import { Header, LoadNote, RefreshButton } from "./Header.tsx";
@@ -60,11 +56,11 @@ import { ReleaseNotesDialog } from "./Releases.tsx";
 import { useChecks } from "./Checks.tsx";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { useConflictGuard } from "./conflictGuard.ts";
-import { RULE_TABS, type RuleTab } from "./ruleMeta.ts";
+import type { RuleTab } from "./ruleMeta.ts";
 import { FileDialog } from "./RuleDialog.tsx";
 import { RuleHeading, RuleSearch, RulesView } from "./Rules.tsx";
 import { SearchBox } from "./SearchBox.tsx";
-import { ShortcutsDialog, useShortcuts, type Shortcut } from "./Shortcuts.tsx";
+import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import { TransactionsView } from "./TransactionsView.tsx";
 import { SidebarInset, SidebarProvider } from "./ui/sidebar.tsx";
 import { Toaster } from "./ui/sonner.tsx";
@@ -181,123 +177,27 @@ export const App = () => {
     if (next) setChosen(next);
   };
 
-  const stepBy = (by: number) => {
-    if (view !== "settings") return step(by);
-    setRuleFile(
-      (f) =>
-        RULE_TABS[
-          (RULE_TABS.indexOf(f) + by + RULE_TABS.length) % RULE_TABS.length
-        ]!,
-    );
-  };
-
-  const inView = active.slice(0, 4);
-  const year = years.includes(inView) ? inView : years[years.length - 1];
-  const lastMonthOf = (y: string) =>
-    months.filter((m) => m.startsWith(`${y}-`)).at(-1);
-
-  const changeTheme = (next: Theme) => {
-    onTheme(next);
-    setTheme(next);
-  };
-
-  const shortcuts: Shortcut[] = [
-    ...VIEWS.map(([v], i): Shortcut => ({
-      keys: [String(i + 1)],
-      cap: String(i + 1),
-      what: VIEW_LABEL[v],
-      run: () => setView(v),
-    })),
-    {
-      keys: ["ArrowLeft"],
-      cap: "←",
-      what:
-        view === "settings"
-          ? "The settings tab before"
-          : "The month or year before",
-      run: () => stepBy(-1),
-    },
-    {
-      keys: ["ArrowRight"],
-      cap: "→",
-      what:
-        view === "settings"
-          ? "The settings tab after"
-          : "The month or year after",
-      run: () => stepBy(1),
-    },
-    {
-      keys: ["t"],
-      cap: "t",
-      what: "Today — this month, or this year in a year view",
-      run: () => {
-        if (view === "settings") return;
-        const now = todayOslo();
-        const it = p.kind === "year" ? now.slice(0, 4) : now.slice(0, 7);
-        if (offered.includes(it)) setChosen(it);
-      },
-    },
-    { keys: ["a"], cap: "a", what: "All time", run: () => setChosen("all") },
-    {
-      keys: ["y"],
-      cap: "y",
-      what: "The whole year — the latest, from all time",
-      run: () => year && setChosen(year),
-    },
-    {
-      keys: ["m"],
-      cap: "m",
-      what: "The last month of that year",
-      run: () => {
-        const m = year && lastMonthOf(year);
-        if (m) setChosen(m);
-      },
-    },
-    {
-      keys: ["g"],
-      cap: "g",
-      what: "Next grain on the spending chart",
-      run: () =>
-        setChosenGrain(grains[(grains.indexOf(grain) + 1) % grains.length]!),
-    },
-    { cap: "G", what: GROUP_SHORTCUT },
-    {
-      keys: ["f"],
-      cap: "f",
-      what: "Open the filter panel",
-      run: () => view !== "settings" && setScope("home"),
-    },
-    {
-      keys: ["e"],
-      cap: "e",
-      what: "Show or hide internal transfers",
-      run: () => setFilters((f) => ({ ...f, showExcluded: !f.showExcluded })),
-    },
-    {
-      keys: ["r"],
-      cap: "r",
-      what: "Clear every filter",
-      run: () => setFilters(clearFilters),
-    },
-    {
-      keys: ["c"],
-      cap: "c",
-      what: "Next theme",
-      run: () =>
-        changeTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]!),
-    },
-    {
-      keys: ["R"],
-      cap: "R",
-      what: "Refresh from the bank",
-      run: () => {
-        if (!refresh.busy) refresh.run();
-      },
-    },
-    { cap: "⌘ B", what: "Show or hide the sidebar" },
-    { cap: "/ ⌘F", what: "Search merchants, items or rules" },
-    { keys: ["?"], cap: "?", what: "This list", run: () => setHelp(true) },
-  ];
+  const shortcuts = appShortcuts({
+    view,
+    setView,
+    setRuleFile,
+    step,
+    kind: p.kind,
+    active,
+    offered,
+    months,
+    years,
+    setChosen,
+    grains,
+    grain,
+    setChosenGrain,
+    setScope,
+    setFilters,
+    theme,
+    onTheme,
+    refresh,
+    setHelp,
+  });
   useShortcuts(shortcuts);
 
   const inPeriod = useMemo(

@@ -1,17 +1,18 @@
 import { useId, useState } from "react";
 import { spendTrend, withGaps, type SeriesPoint } from "../../core/stats.ts";
-import { fmtNOK, niceStep, pointLabel, toggled, useWidth } from "./format.ts";
+import { niceStep, toggled, useWidth } from "./format.ts";
 import { axisLabels, type Bucket } from "./axis.ts";
 import { Empty } from "./Cards.tsx";
 import { ChartLegend } from "./ChartLegend.tsx";
 import { useTooltip } from "./Charts.tsx";
 import {
   GroupLayer,
-  GroupTipRows,
   groupLines,
   runsOf,
   type GroupSeries,
 } from "./GroupLines.tsx";
+import { XAxis, YTicks } from "./SpendAxes.tsx";
+import { SpendTip } from "./SpendTip.tsx";
 
 export type Mark = "out" | "in" | "compare" | "trend" | `g:${string}`;
 
@@ -133,54 +134,6 @@ export const SpendLines = ({
 
   const clip = useId();
 
-  const tipFor = (at: number, p: SeriesPoint, was: SeriesPoint | null) => (
-    <div
-      className={`grid gap-x-3 tabular-nums ${was ? "grid-cols-[auto_1fr_1fr]" : "grid-cols-[auto_1fr]"}`}
-    >
-      {/* The corner names the point, so no title line repeats the first
-          column. Its year comes from the columns, or from here where there
-          are none. */}
-      <span className="font-semibold">
-        {was ? pointLabel(p.at) : `${pointLabel(p.at)} ${p.at.slice(0, 4)}`}
-      </span>
-      {was ? (
-        <>
-          <span className="text-right text-muted-foreground">
-            {p.at.slice(0, 4)}
-          </span>
-          <span className="text-right text-muted-foreground">
-            {was.at.slice(0, 4)}
-          </span>
-        </>
-      ) : (
-        <span />
-      )}
-      {hasSpend && (
-        <>
-          <span className="text-muted-foreground">Spent</span>
-          <span className="text-right">{fmtNOK(p.totalOut)}</span>
-          {was && (
-            <span className="text-right text-muted-foreground">
-              {fmtNOK(was.totalOut)}
-            </span>
-          )}
-        </>
-      )}
-      {hasIncome && (
-        <>
-          <span className="text-muted-foreground">Income</span>
-          <span className="text-right">{fmtNOK(p.totalIn)}</span>
-          {was && (
-            <span className="text-right text-muted-foreground">
-              {fmtNOK(was.totalIn)}
-            </span>
-          )}
-        </>
-      )}
-      <GroupTipRows lines={shownLines} at={at} />
-    </div>
-  );
-
   const track = (e: React.PointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const i = Math.round((e.clientX - box.left - clusterW / 2) / clusterW);
@@ -188,7 +141,17 @@ export const SpendLines = ({
     const p = dense[at];
     if (!p) return leave();
     setNear(at);
-    show(e, tipFor(at, p, cmp[at] ?? null));
+    show(
+      e,
+      <SpendTip
+        at={at}
+        p={p}
+        was={cmp[at] ?? null}
+        spend={hasSpend}
+        income={hasIncome}
+        lines={shownLines}
+      />,
+    );
   };
 
   const leave = () => {
@@ -215,34 +178,13 @@ export const SpendLines = ({
         <Empty>Nothing in range.</Empty>
       ) : (
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-          {ticks.map((v) => {
-            const gy = py(v);
-            return (
-              <g key={v}>
-                {/* Zero is a gridline like any other until the axis runs below
-                    it, and then it is the line the trend is read against. */}
-                <line
-                  x1={padL}
-                  x2={width - 8}
-                  y1={gy}
-                  y2={gy}
-                  className={
-                    v === 0 && gridMin < 0
-                      ? "stroke-foreground/20"
-                      : "stroke-border"
-                  }
-                />
-                <text
-                  x={padL - 8}
-                  y={gy + 3}
-                  textAnchor="end"
-                  className="fill-muted-foreground text-[11px]"
-                >
-                  {fmtNOK(v).replace(" kr", "")}
-                </text>
-              </g>
-            );
-          })}
+          <YTicks
+            ticks={ticks}
+            y={py}
+            left={padL}
+            right={width - 8}
+            below={gridMin < 0}
+          />
           {/* A soft rule on the des|jan seam — the one landmark on an axis of
               repeating month names. Drawn before the bands, so it reads as
               ground rather than data. */}
@@ -411,45 +353,16 @@ export const SpendLines = ({
               </g>
             ),
           )}
-          {labels.map(({ i, text }) => (
-            <text
-              key={i}
-              x={px(i)}
-              y={padT + plotH + 18}
-              textAnchor="middle"
-              className={
-                near === i
-                  ? "fill-foreground text-[11px] font-semibold"
-                  : "fill-muted-foreground text-[11px]"
-              }
-            >
-              {text}
-            </text>
-          ))}
-          {years.map(({ y, x }) => (
-            <text
-              key={y}
-              x={x}
-              y={height - 5}
-              textAnchor="middle"
-              className="fill-muted-foreground text-[11px] font-semibold"
-            >
-              {y}
-            </text>
-          ))}
-          <line
-            x1={padL}
-            x2={padL}
-            y1={padT}
-            y2={padT + plotH}
-            className="stroke-foreground/20"
-          />
-          <line
-            x1={padL}
-            x2={width - 8}
-            y1={padT + plotH}
-            y2={padT + plotH}
-            className="stroke-foreground/20"
+          <XAxis
+            labels={labels}
+            years={years}
+            x={px}
+            near={near}
+            left={padL}
+            right={width - 8}
+            top={padT}
+            bottom={padT + plotH}
+            height={height}
           />
           {/* Last, so it sits over everything it is meant to catch pointers for.
               `onPointerDown` as well as move, for touch: a tap on a phone is a

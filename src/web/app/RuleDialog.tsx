@@ -11,13 +11,9 @@ import type { RulesApi } from "./data.ts";
 import { fmtNOKExact, fmtShortDate } from "./format.ts";
 import { Checkbox } from "./ui/checkbox.tsx";
 import { BackIcon, Icon } from "./icons.ts";
-import {
-  CategoryInput,
-  FIELD,
-  MatchNote,
-  PatternField,
-  VALUE_LABEL,
-} from "./RuleFields.tsx";
+import { CategoryInput } from "./CategoryInput.tsx";
+import { MatchNote } from "./MatchNote.tsx";
+import { FIELD, PatternField, VALUE_LABEL } from "./RuleFields.tsx";
 import { RULE_LABEL, RULE_NOTE } from "./ruleMeta.ts";
 import { Button } from "./ui/button.tsx";
 import { Input } from "./ui/input.tsx";
