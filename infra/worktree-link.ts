@@ -10,14 +10,10 @@ const run = (cwd: string, ...args: string[]) =>
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 
-const isWorktree = (source: string, target: string) =>
-  !!lstatSync(target, { throwIfNoEntry: false })?.isDirectory() &&
-  run(source, "worktree", "list", "--porcelain")
-    .split("\n")
-    .includes(`worktree ${target}`);
-
 export function nestedWorktree(source: string, target: string) {
-  if (!isWorktree(source, target)) return;
+  if (!lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) return;
+  const listed = run(source, "worktree", "list", "--porcelain").split("\n");
+  if (!listed.includes(`worktree ${target}`)) return;
   if (run(target, "status", "--porcelain", "--untracked-files=all")) return;
   try {
     run(
@@ -55,7 +51,7 @@ export function linkWorktree(cwd = process.cwd()) {
     if (!existsSync(source))
       throw new Error(`The setup source is missing: ${source}`);
     git("check-ignore", "-q", target);
-    if (isWorktree(source, target)) continue;
+    releaseNestedWorktree(source, target);
     const stat = lstatSync(target, { throwIfNoEntry: false });
     if (
       stat &&

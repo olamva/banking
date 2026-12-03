@@ -106,12 +106,21 @@ function nestedRules(t: { after: (fn: () => void) => void }) {
   return { ...result, rules };
 }
 
-test("setup keeps the nested rules worktree that T3 restores", (t) => {
+test("setup replaces a clean nested rules worktree with the link", (t) => {
   const { main, target, rules, git } = nestedRules(t);
   linkWorktree(target);
+  assert.equal(readlinkSync(join(target, "rules")), join(main, "rules"));
+  assert.equal(git(rules, "branch", "--list", "t3/task"), "");
+  assert.equal(git(rules, "worktree", "list").split("\n").length, 1);
+});
+
+test("setup preserves a nested rules worktree with new commits", (t) => {
+  const { target, rules, git } = nestedRules(t);
+  writeFileSync(join(target, "rules", "categories.json"), "[]");
+  git(join(target, "rules"), "commit", "-qam", "edit");
+  assert.throws(() => linkWorktree(target), /Preserve/);
   assert.equal(lstatSync(join(target, "rules")).isDirectory(), true);
   assert.notEqual(git(rules, "branch", "--list", "t3/task"), "");
-  assert.equal(readlinkSync(join(target, "data")), join(main, "data"));
 });
 
 test("cleanup removes a merged worktree with a clean nested rules worktree", (t) => {

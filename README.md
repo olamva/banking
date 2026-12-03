@@ -22,7 +22,7 @@ pnpm dev                            # http://localhost:4000
 `.env` holds the SB1 credentials, and only the online commands read it. It is not in git, and `data/` and `rules/` are not either, so a fresh clone or worktree starts empty:
 
 ```bash
-pnpm worktree:link                  # symlink .env, data and rules back, but keep a T3 rules worktree
+pnpm worktree:link                  # symlink .env, data and rules back
 pnpm dev                            # its own port in 4010-4089, and its own database
 ```
 
