@@ -92,6 +92,45 @@ test("setup preserves an incorrect symlink", (t) => {
   assert.equal(readlinkSync(join(target, "rules")), "/missing");
 });
 
+function nestedRules(t: { after: (fn: () => void) => void }) {
+  const result = fixture(t);
+  const { main, target, git } = result;
+  const rules = join(main, "rules");
+  git(rules, "init", "-q", "-b", "main");
+  git(rules, "config", "user.name", "Test");
+  git(rules, "config", "user.email", "test@example.com");
+  writeFileSync(join(rules, "categories.json"), "{}");
+  git(rules, "add", ".");
+  git(rules, "commit", "-qm", "initial");
+  git(rules, "worktree", "add", "-qb", "t3/task", join(target, "rules"));
+  return { ...result, rules };
+}
+
+test("setup replaces a clean nested rules worktree with the link", (t) => {
+  const { main, target, rules, git } = nestedRules(t);
+  linkWorktree(target);
+  assert.equal(readlinkSync(join(target, "rules")), join(main, "rules"));
+  assert.equal(git(rules, "branch", "--list", "t3/task"), "");
+  assert.equal(git(rules, "worktree", "list").split("\n").length, 1);
+});
+
+test("setup preserves a nested rules worktree with new commits", (t) => {
+  const { target, rules, git } = nestedRules(t);
+  writeFileSync(join(target, "rules", "categories.json"), "[]");
+  git(join(target, "rules"), "commit", "-qam", "edit");
+  assert.throws(() => linkWorktree(target), /Preserve/);
+  assert.equal(lstatSync(join(target, "rules")).isDirectory(), true);
+  assert.notEqual(git(rules, "branch", "--list", "t3/task"), "");
+});
+
+test("cleanup removes a merged worktree with a clean nested rules worktree", (t) => {
+  const { main, target, rules, pr, git } = nestedRules(t);
+  removeWorktree(main, target, pr);
+  assert.equal(existsSync(target), false);
+  assert.equal(git(rules, "branch", "--list", "t3/task"), "");
+  assert.equal(git(rules, "worktree", "list").split("\n").length, 1);
+});
+
 test("cleanup removes only the merged worktree and local branch", (t) => {
   const { main, target, pr, git } = fixture(t);
   linkWorktree(target);

@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { nestedWorktree, releaseNestedWorktree } from "./worktree-link.ts";
 
 interface PullRequest {
   state: string;
@@ -99,6 +100,8 @@ function inspectIgnoredFiles(target: string, main: string) {
       resolve(target, readlinkSync(file)) === join(main, relative)
     )
       continue;
+    if (relative === "rules" && nestedWorktree(join(main, "rules"), file))
+      continue;
     throw new Error(`Preserve the ignored path: ${relative}`);
   }
 }
@@ -106,6 +109,15 @@ function inspectIgnoredFiles(target: string, main: string) {
 export function removeWorktree(cwd: string, path: string, pr: PullRequest) {
   const result = inspectWorktree(cwd, path, pr);
   removeBranch(cwd, path, pr);
+  releaseNestedWorktree(
+    join(
+      dirname(
+        git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+      ),
+      "rules",
+    ),
+    join(result.target, "rules"),
+  );
   git(cwd, "worktree", "remove", result.target);
   return result;
 }
