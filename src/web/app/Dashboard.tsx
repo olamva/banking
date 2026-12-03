@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   groupsOf,
   inRange,
@@ -100,6 +101,7 @@ interface DashboardProps {
   offered: Grain[];
   onGrain: (grain: Grain) => void;
   onTransactions: () => void;
+  balances: ReactNode;
 }
 
 export const Dashboard = ({
@@ -114,6 +116,7 @@ export const Dashboard = ({
   offered,
   onGrain,
   onTransactions,
+  balances,
 }: DashboardProps) => {
   const filters = searchAsItem(all, picked);
   const names = mapRules(rules, "items");
@@ -243,6 +246,8 @@ export const Dashboard = ({
           </Panel>
         </div>
       )}
+
+      {balances}
 
       {byItem && items}
 

@@ -83,11 +83,13 @@ Three views. _Transactions_ is the start page and shows the rows. _Overview_ sho
 
 Categories, merchants, accounts and countries each filter as two lists. In a picker, a click cycles: include, then exclude, then off. A meta-click jumps to exclude. An exclusion wins. None means all.
 
+_Balances_ under the main chart of _Overview_ shows each account's balance on a date and a line per account over the period. The filters do not change it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
+
 The page lists subscriptions per subscription, not per charge. _Per month_ shows the last payment, not the average.
 
 Every rule save writes a snapshot to `rules/.history/`. _Undo the last change_ steps back one edit, and the version list restores any older state. Nothing leaves the history. The site edits its own copy, so `pnpm rules:push` stops when the site holds an edit that this machine does not, and it names `pnpm rules:pull`. The pull takes each file that only the site changed and stops only for a file that both sides changed.
 
-Refresh is the only control on the page that touches the network. It fetches the months that can still change and new Rema, Trumf, Gmail and Coop receipts. Then it rebuilds `data/banking.db` and reloads the page. A failed receipt source does not stop the others, and the page shows its error. One refresh runs at a time. A typical press is one bank request.
+Refresh is the only control on the page that touches the network. It fetches the months that can still change, the account balances and new Rema, Trumf, Gmail and Coop receipts. Then it rebuilds `data/banking.db` and reloads the page. A failed receipt source does not stop the others, and the page shows its error. One refresh runs at a time. A typical press is two bank requests.
 
 The page starts a refresh with `/api/refresh/start`, which answers at once. While the refresh runs, the page keeps its data, the Refresh button shows "Refreshing…", and the page asks `/api/refresh/status` every 2 seconds. When the refresh ends, the page reloads its data and shows the result. No request waits for the refresh, so a slow refresh never meets the proxy timeout. The iPhone app still calls `/api/refresh`, which waits for the result.
 
