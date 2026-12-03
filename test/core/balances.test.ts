@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ledgers } from "../../src/core/balances.ts";
+import {
+  accountShown,
+  NO_FILTERS,
+  NO_GROUP,
+  type Filters,
+} from "../../src/core/select.ts";
 import type { Txn } from "../../src/core/types.ts";
 
 const row = (date: string, amount: number, isPending = false) =>
@@ -45,4 +51,22 @@ test("an account with no rows keeps its snapshot balance", () => {
     { accountKey: "bsu", account: "BSU", balance: 92737, date: "2026-03-10" },
   ]);
   assert.equal(book!.at("2020-01-01"), 92737);
+});
+
+test("a balance account shows when any filter group admits it", () => {
+  const shown = (f: Partial<Filters>) =>
+    ["Brukskonto", "BSU+"].filter((a) =>
+      accountShown(a, { ...NO_FILTERS, ...f }),
+    );
+
+  assert.deepEqual(shown({ accountsOut: ["BSU+"] }), ["Brukskonto"]);
+  assert.deepEqual(shown({ accounts: ["BSU+"] }), ["BSU+"]);
+  assert.deepEqual(shown({ categories: ["reise"] }), ["Brukskonto", "BSU+"]);
+  assert.deepEqual(
+    shown({
+      accounts: ["Brukskonto"],
+      or: [{ ...NO_GROUP, accounts: ["BSU+"] }],
+    }),
+    ["Brukskonto", "BSU+"],
+  );
 });

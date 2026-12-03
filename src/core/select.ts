@@ -136,6 +136,9 @@ const shown = (
   !candidates.some((c) => exclude.includes(c)) &&
   (!include.length || candidates.some((c) => include.includes(c)));
 
+export const accountShown = (account: string, f: Filters): boolean =>
+  liveGroups(f).some((g) => shown(g.accounts, g.accountsOut, [account]));
+
 export const matchesFilters = (t: Categorized, f: Filters): boolean =>
   f.or.length
     ? liveGroups(f).some((g) => matchesGroup(t, g))

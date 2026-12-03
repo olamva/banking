@@ -12,6 +12,7 @@ import { bulkFilters, type BulkFile } from "../../core/bulkRules.ts";
 import { withItems } from "../../core/items.ts";
 import type { RuleFile } from "../../core/ruleFiles.ts";
 import {
+  accountShown,
   axisBounds,
   distinctCategories,
   distinctMonths,
@@ -128,7 +129,11 @@ export const App = () => {
 
   const names = mapRules(saved, "items");
   const loaded = load.status === "ready" ? load.txns : NO_TXNS;
-  const balances = load.status === "ready" ? load.balances : NO_BALANCES;
+  const anchors = load.status === "ready" ? load.balances : NO_BALANCES;
+  const balances = useMemo(
+    () => anchors.filter((a) => accountShown(a.account, filters)),
+    [anchors, filters],
+  );
   const kindRules = mapRules(saved, "item-categories");
   const txns = useMemo(
     () => withItems(loaded, names, kindRules),

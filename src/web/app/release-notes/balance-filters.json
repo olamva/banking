@@ -1,0 +1,11 @@
+{
+  "bump": "patch",
+  "highlights": [
+    {
+      "title": "Balances follow the account filter",
+      "detail": "The Balances panel shows only the accounts that the filters include.",
+      "area": "overview",
+      "kind": "fixed"
+    }
+  ]
+}
