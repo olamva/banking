@@ -3,41 +3,9 @@ import { existsSync, lstatSync, readlinkSync, symlinkSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const run = (cwd: string, ...args: string[]) =>
-  execFileSync("git", args, {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
-
-export function nestedWorktree(source: string, target: string) {
-  if (!lstatSync(target, { throwIfNoEntry: false })?.isDirectory()) return;
-  const listed = run(source, "worktree", "list", "--porcelain").split("\n");
-  if (!listed.includes(`worktree ${target}`)) return;
-  if (run(target, "status", "--porcelain", "--untracked-files=all")) return;
-  try {
-    run(
-      target,
-      "merge-base",
-      "--is-ancestor",
-      "HEAD",
-      run(source, "rev-parse", "HEAD"),
-    );
-  } catch {
-    return;
-  }
-  return { branch: run(target, "branch", "--show-current") };
-}
-
-export function releaseNestedWorktree(source: string, target: string) {
-  const nested = nestedWorktree(source, target);
-  if (!nested) return;
-  run(source, "worktree", "remove", target);
-  if (nested.branch) run(source, "branch", "-d", nested.branch);
-}
-
 export function linkWorktree(cwd = process.cwd()) {
-  const git = (...args: string[]) => run(cwd, ...args);
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   const root = git("rev-parse", "--show-toplevel");
   const common = git("rev-parse", "--path-format=absolute", "--git-common-dir");
   if (git("rev-parse", "--absolute-git-dir") === common)
@@ -51,7 +19,6 @@ export function linkWorktree(cwd = process.cwd()) {
     if (!existsSync(source))
       throw new Error(`The setup source is missing: ${source}`);
     git("check-ignore", "-q", target);
-    releaseNestedWorktree(source, target);
     const stat = lstatSync(target, { throwIfNoEntry: false });
     if (
       stat &&
