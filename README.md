@@ -83,7 +83,7 @@ Three views. _Transactions_ is the start page and shows the rows. _Overview_ sho
 
 Categories, merchants, accounts and countries each filter as two lists. In a picker, a click cycles: include, then exclude, then off. A meta-click jumps to exclude. An exclusion wins. None means all.
 
-_Balances_ at the top of _Overview_ shows each account's balance on a date and a line per account over the period. The filters do not change it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
+_Balances_ under the main chart of _Overview_ shows each account's balance on a date and a line per account over the period. The filters do not change it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
 
 The page lists subscriptions per subscription, not per charge. _Per month_ shows the last payment, not the average.
 

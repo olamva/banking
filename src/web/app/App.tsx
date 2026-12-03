@@ -228,22 +228,20 @@ export const App = () => {
       />
     ),
     overview: () => (
-      <>
-        <Balances txns={loaded} anchors={balances} period={p} />
-        <Dashboard
-          txns={txns}
-          all={inPeriod}
-          filters={filters}
-          onFilters={setFilters}
-          rules={rules}
-          period={p}
-          onPeriod={setChosen}
-          grain={grain}
-          offered={grains}
-          onGrain={setChosenGrain}
-          onTransactions={() => setView("transactions")}
-        />
-      </>
+      <Dashboard
+        txns={txns}
+        all={inPeriod}
+        filters={filters}
+        onFilters={setFilters}
+        rules={rules}
+        period={p}
+        onPeriod={setChosen}
+        grain={grain}
+        offered={grains}
+        onGrain={setChosenGrain}
+        onTransactions={() => setView("transactions")}
+        balances={<Balances txns={loaded} anchors={balances} period={p} />}
+      />
     ),
     transactions: () => (
       <TransactionsView

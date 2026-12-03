@@ -65,7 +65,7 @@ export const Balances = ({ txns, anchors, period: p }: BalancesProps) => {
     <Panel
       title="Balances"
       icon={AccountIcon}
-      className="mb-8 border-t-0 pt-0"
+      className="mb-8"
       action={
         <Input
           type="date"
