@@ -18,7 +18,8 @@ import { openDb, rebuild as rebuildDb } from "./db.ts";
 import { exclude, type Accounts } from "./exclude.ts";
 import { narrowings } from "./narrowings.ts";
 import { DATA_DIR, DB_FILE, RULES_DIR } from "./paths.ts";
-import { normalizeMonth } from "./normalize.ts";
+import { normalizeMonth, osloDate } from "./normalize.ts";
+import type { Balance } from "./balances.ts";
 import {
   coopReceipt,
   mailReceipt,
@@ -77,6 +78,30 @@ export async function receiptsOnDisk(): Promise<Found[]> {
     }
   }
   return found;
+}
+
+export const BALANCES = `${RAW}/accounts.json`;
+
+async function balancesOnDisk(
+  names: Record<string, string>,
+): Promise<Balance[]> {
+  if (!existsSync(BALANCES)) return [];
+  const { accounts = [] } = JSON.parse(await readFile(BALANCES, "utf8")) as {
+    accounts?: { key: string; name?: string; balance?: number }[];
+  };
+  const date = osloDate(statSync(BALANCES).mtimeMs);
+  return accounts.flatMap((a) =>
+    typeof a.balance === "number"
+      ? [
+          {
+            accountKey: a.key,
+            account: names[a.key] ?? a.name ?? a.key,
+            balance: a.balance,
+            date,
+          },
+        ]
+      : [],
+  );
 }
 
 export async function loadRules() {
@@ -220,6 +245,7 @@ async function build(): Promise<number> {
         `\nOne leg of a pair is being excluded while the other is counted.`,
     );
   }
+  const balances = await balancesOnDisk(rules.names);
   const receipts = new Map([
     ...priceReceipts(rows, rules.prices),
     ...matchReceipts(rows, await receiptsOnDisk()),
@@ -237,6 +263,7 @@ async function build(): Promise<number> {
         ),
         rules.payees,
       ),
+      balances,
     );
   } finally {
     db.close();

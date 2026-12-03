@@ -1,0 +1,11 @@
+{
+  "bump": "minor",
+  "highlights": [
+    {
+      "title": "Account balances over time",
+      "detail": "Overview shows each account's balance on any date, and a line per account over the period.",
+      "area": "overview",
+      "kind": "new"
+    }
+  ]
+}

@@ -347,7 +347,7 @@ const point = (at: string, txns: Categorized[]): SeriesPoint => {
   return { at, totalIn, totalOut };
 };
 
-const eachDay = (from: string, to: string): string[] => {
+export const eachDay = (from: string, to: string): string[] => {
   const out: string[] = [];
   const cursor = new Date(`${from}T00:00:00Z`);
   for (let at = from; at <= to;) {

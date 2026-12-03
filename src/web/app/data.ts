@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import type { Balance } from "../../core/balances.ts";
 import { buildLabels, type Labels, type Names } from "../../core/labels.ts";
 import {
   bulkRules,
@@ -13,7 +14,12 @@ import { plural } from "../../core/plural.ts";
 import type { Categorized } from "../../core/types.ts";
 import type { RefreshStatus, Step } from "../api.ts";
 
-type Payload = { txns: Categorized[]; names: Names; refreshing: boolean };
+type Payload = {
+  txns: Categorized[];
+  balances: Balance[];
+  names: Names;
+  refreshing: boolean;
+};
 
 const msg = (e: unknown): string =>
   e instanceof Error ? e.message : String(e);
@@ -35,6 +41,7 @@ export type Load =
   | {
       status: "ready";
       txns: Categorized[];
+      balances: Balance[];
       labels: Labels;
       refreshing: boolean;
     };
@@ -47,11 +54,12 @@ export const useTransactions = (): [Load, () => void] => {
     let live = true;
     getJson<Payload>("/api/txns")
       .then(
-        ({ txns, names, refreshing }) =>
+        ({ txns, balances, names, refreshing }) =>
           live &&
           setLoad({
             status: "ready",
             txns,
+            balances,
             labels: buildLabels(txns, names),
             refreshing,
           }),

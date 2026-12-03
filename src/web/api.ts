@@ -12,7 +12,7 @@ import { compileRule } from "../core/match.ts";
 import { overlaps } from "../core/narrowings.ts";
 import { reviewGroups } from "../core/review.ts";
 import { filtersFromParams } from "../core/select.ts";
-import { openDb, queryRange } from "../core/db.ts";
+import { queryBalances, queryRange, readDb } from "../core/db.ts";
 import { osloDate } from "../core/normalize.ts";
 import { DATA_DIR, RULES_DIR } from "../core/paths.ts";
 import { DB_FILE, rebuildAll } from "../core/pipeline.ts";
@@ -68,19 +68,17 @@ export const fresh = (): Promise<unknown> =>
 const names = () =>
   existsSync(LABELS) ? JSON.parse(readFileSync(LABELS, "utf8")) : {};
 
-const rows = () => {
-  const db = openDb(DB_FILE);
-  try {
-    return queryRange(db, "0000-00", "9999-99");
-  } finally {
-    db.close();
-  }
-};
+const rows = () => readDb((db) => queryRange(db, "0000-00", "9999-99"));
 
 const itemNames = (): RuleMap => loadAll().items as RuleMap;
 
 export const payload = (): string =>
-  JSON.stringify({ txns: rows(), names: names(), refreshing: !!running });
+  JSON.stringify({
+    txns: rows(),
+    balances: readDb(queryBalances),
+    names: names(),
+    refreshing: !!running,
+  });
 
 export const appPayload = (): string =>
   JSON.stringify(appData(rows(), names(), undefined, undefined, itemNames()));

@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import type { Balance } from "./balances.ts";
 import { DB_FILE } from "./paths.ts";
 import type { Categorized } from "./types.ts";
 
@@ -38,7 +39,22 @@ CREATE TABLE IF NOT EXISTS receipts (
   txnId TEXT NOT NULL PRIMARY KEY,
   receipt TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS balances (
+  accountKey TEXT NOT NULL PRIMARY KEY,
+  account TEXT NOT NULL,
+  balance REAL NOT NULL,
+  date TEXT NOT NULL
+);
 `;
+
+export const readDb = <T>(query: (db: DatabaseSync) => T): T => {
+  const db = openDb(DB_FILE);
+  try {
+    return query(db);
+  } finally {
+    db.close();
+  }
+};
 
 export function openDb(path = DB_FILE): DatabaseSync {
   const db = new DatabaseSync(path);
@@ -98,13 +114,23 @@ ON CONFLICT (id) DO UPDATE SET
     .join(", ")}
 `;
 
-export function rebuild(db: DatabaseSync, rows: Categorized[]): void {
+export function rebuild(
+  db: DatabaseSync,
+  rows: Categorized[],
+  balances: Balance[] = [],
+): void {
   const stmt = db.prepare(UPSERT);
   const receipt = db.prepare("INSERT OR REPLACE INTO receipts VALUES (?, ?)");
+  const balance = db.prepare(
+    "INSERT OR REPLACE INTO balances VALUES (?, ?, ?, ?)",
+  );
   db.exec("BEGIN");
   try {
     db.exec("DELETE FROM transactions");
     db.exec("DELETE FROM receipts");
+    db.exec("DELETE FROM balances");
+    for (const b of balances)
+      balance.run(b.accountKey, b.account, b.balance, b.date);
     for (const row of rows) {
       if (row.receipt) receipt.run(row.id, JSON.stringify(row.receipt));
       stmt.run(
@@ -142,6 +168,12 @@ export function rebuild(db: DatabaseSync, rows: Categorized[]): void {
     throw err;
   }
 }
+
+export const queryBalances = (db: DatabaseSync): Balance[] =>
+  db
+    .prepare("SELECT accountKey, account, balance, date FROM balances")
+    .all()
+    .map((row) => ({ ...row }) as Balance);
 
 // SB1 changes IDs on each fetch. Sort by content first to keep each day in a stable order.
 const ORDER = "ORDER BY month, date, accountKey, amount, description, id";

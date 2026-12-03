@@ -32,7 +32,7 @@ export const groupLines = (
     const byAt = new Map(g.series.map((p) => [p.at, p.totalOut]));
     return {
       name: g.name,
-      color: `var(--chart-${k + 1})`,
+      color: `var(--chart-${(k % 6) + 1})`,
       dense: dense.map(
         (p) => p && { at: p.at, totalIn: 0, totalOut: byAt.get(p.at) ?? 0 },
       ),

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { Accounts } from "./core/exclude.ts";
 import { RULES_DIR } from "./core/paths.ts";
-import { monthsOnDisk, RAW } from "./core/pipeline.ts";
+import { BALANCES, monthsOnDisk, RAW } from "./core/pipeline.ts";
 import { plural } from "./core/plural.ts";
 import type { Categorized, Txn } from "./core/types.ts";
 
@@ -12,7 +12,7 @@ const raise = (msg: string): never => {
   throw new Error(msg);
 };
 
-const ACCOUNTS_RAW = `${RAW}/accounts.json`;
+const ACCOUNTS_RAW = BALANCES;
 
 const SHOWN_HITS = 40;
 
@@ -23,18 +23,8 @@ async function dump(file: string, data: unknown): Promise<void> {
 }
 
 async function accounts(): Promise<void> {
-  const { get } = await import("./net/sb1.ts");
-  // Request all five flags. Each flag defaults to false. An account that you
-  // omit here is not visible in any later step.
-  const include = new URLSearchParams({
-    includeCreditCardAccounts: "true",
-    includeBsuAccounts: "true",
-    includeAskAccounts: "true",
-    includePensionAccounts: "true",
-    includeCurrencyAccounts: "true",
-  });
-  const raw = await get(`/personal/banking/accounts?${include}`);
-  await dump(ACCOUNTS_RAW, raw);
+  const raw = await (await import("./net/sync.ts")).syncBalances();
+  console.error(`wrote ${ACCOUNTS_RAW}`);
 
   type Account = {
     key?: string;

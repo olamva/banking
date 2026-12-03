@@ -62,12 +62,15 @@ import { RuleHeading, RuleSearch, RulesView } from "./Rules.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import { TransactionsView } from "./TransactionsView.tsx";
+import { Balances } from "./Balances.tsx";
+import type { Balance } from "../../core/balances.ts";
 import { SidebarInset, SidebarProvider } from "./ui/sidebar.tsx";
 import { Toaster } from "./ui/sonner.tsx";
 import { TooltipProvider } from "./ui/tooltip.tsx";
 import { GRAINS, readUrl, writeUrl, type Grain } from "./url.ts";
 
 const NO_TXNS: Categorized[] = [];
+const NO_BALANCES: Balance[] = [];
 
 const useNoteToast = (note: string | null, bad: boolean) =>
   useEffect(() => {
@@ -125,6 +128,7 @@ export const App = () => {
 
   const names = mapRules(saved, "items");
   const loaded = load.status === "ready" ? load.txns : NO_TXNS;
+  const balances = load.status === "ready" ? load.balances : NO_BALANCES;
   const kindRules = mapRules(saved, "item-categories");
   const txns = useMemo(
     () => withItems(loaded, names, kindRules),
@@ -224,19 +228,22 @@ export const App = () => {
       />
     ),
     overview: () => (
-      <Dashboard
-        txns={txns}
-        all={inPeriod}
-        filters={filters}
-        onFilters={setFilters}
-        rules={rules}
-        period={p}
-        onPeriod={setChosen}
-        grain={grain}
-        offered={grains}
-        onGrain={setChosenGrain}
-        onTransactions={() => setView("transactions")}
-      />
+      <>
+        <Balances txns={loaded} anchors={balances} period={p} />
+        <Dashboard
+          txns={txns}
+          all={inPeriod}
+          filters={filters}
+          onFilters={setFilters}
+          rules={rules}
+          period={p}
+          onPeriod={setChosen}
+          grain={grain}
+          offered={grains}
+          onGrain={setChosenGrain}
+          onTransactions={() => setView("transactions")}
+        />
+      </>
     ),
     transactions: () => (
       <TransactionsView

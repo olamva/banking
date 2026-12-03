@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { Accounts } from "../core/exclude.ts";
 import { osloDate } from "../core/normalize.ts";
 import { RULES_DIR } from "../core/paths.ts";
-import { monthsOnDisk, RAW } from "../core/pipeline.ts";
+import { BALANCES, monthsOnDisk, RAW } from "../core/pipeline.ts";
 import { plural } from "../core/plural.ts";
 import { BudgetExhausted, remaining } from "./budget.ts";
 import { get, monthRange, RateLimited } from "./sb1.ts";
@@ -229,6 +229,21 @@ export async function syncRange(from: string, to: string): Promise<SyncResult> {
   return { fetched, stopped: null };
 }
 
+export async function syncBalances(): Promise<unknown> {
+  // Request all five flags. Each flag defaults to false. An account that you
+  // omit here is not visible in any later step.
+  const include = new URLSearchParams({
+    includeCreditCardAccounts: "true",
+    includeBsuAccounts: "true",
+    includeAskAccounts: "true",
+    includePensionAccounts: "true",
+    includeCurrencyAccounts: "true",
+  });
+  const raw = await get(`/personal/banking/accounts?${include}`);
+  await dump(BALANCES, "accounts", raw);
+  return raw;
+}
+
 export function earliestMonth(accounts: Accounts, fallback: string): string {
   const froms = Object.values(accounts)
     .filter((a) => a.sync !== false)
@@ -243,5 +258,10 @@ export async function syncAll(): Promise<SyncResult> {
     await readFile(`${RULES_DIR}/accounts.json`, "utf8"),
   );
   const now = thisMonth();
-  return syncRange(earliestMonth(accounts, monthsOnDisk()[0] ?? now), now);
+  const r = await syncRange(
+    earliestMonth(accounts, monthsOnDisk()[0] ?? now),
+    now,
+  );
+  if (!r.stopped) await syncBalances();
+  return r;
 }
