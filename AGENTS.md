@@ -43,8 +43,7 @@ Leave cleanup pending when these conditions prevent removal.
 
 Keep shared `rules/` edits, shared database rebuilds, and deployments separate from concurrent writers.
 Do not assume that worktrees isolate the linked `rules/` and `data/` directories.
-T3 gives each thread its own worktree of the `rules/` repository. Keep it, because T3 refuses to start a thread without it.
-Merge each `rules/` commit from a thread into `main` of the main checkout's `rules/` in the same turn.
+Keep the `rules` repository at `../banking-rules`, outside the main checkout, and link `rules/` to it. T3 tracks a nested repository and gives each thread its own worktree of it.
 
 Commit manual rule edits in the `rules/` repository during the same turn.
 Stage only the intended edits. Page edits need no commit because `rules/.history/` versions them.
