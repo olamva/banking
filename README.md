@@ -1,4 +1,4 @@
-# banking
+<h1><img src="src/web/app/public/icon.svg" width="32" alt=""> banking</h1>
 
 Personal spending analysis over my SpareBank 1 accounts and credit card. The code pulls raw transactions to disk one time. It then does everything else offline. This is a private repo for one user.
 
