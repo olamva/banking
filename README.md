@@ -1,6 +1,6 @@
 <h1><img src="src/web/app/public/icon.svg" width="32" alt=""> banking</h1>
 
-Personal spending analysis over my SpareBank 1 accounts and credit card. The code pulls raw transactions to disk one time. It then does everything else offline. This is a private repo for one user.
+Personal spending analysis over SpareBank 1 accounts and a credit card. The code pulls raw transactions to disk one time. It then does everything else offline.
 
 ```
 data/raw/  ──normalize──►  Txn  ──exclude──►  ──categorize──►  SQLite
@@ -8,7 +8,7 @@ data/raw/  ──normalize──►  Txn  ──exclude──►  ──categori
                                                   pnpm dev ◄──────┘
 ```
 
-Six bank accounts and one credit card supply the data. The code flags internal transfers and card bill payments, so that they do not count two times.
+The code flags internal transfers and card bill payments, so that they do not count two times.
 
 ## Setup
 
@@ -19,18 +19,7 @@ pnpm install
 pnpm dev                            # http://localhost:4000
 ```
 
-`.env` holds the SB1 credentials, and only the online commands read it. It is not in git, and `data/` and `rules/` are not either, so a fresh clone or worktree starts empty:
-
-```bash
-pnpm worktree:link                  # symlink .env, data and rules back
-pnpm dev                            # its own port in 4010-4089, and its own database
-```
-
-## Agent threads
-
-T3 runs dependency installation and worktree linking after creating a worktree.
-Follow [the thread workflow](docs/thread-workflow.md) for PR completion, permissions, merge checks, and cleanup.
-Agents show UI changes as screenshots in the thread. `pnpm shot` captures them in headless WebKit and saves them to `~/.t3/userdata/attachments`.
+`.env` holds the SB1 credentials, and only the online commands read it. It is not in git, and `data/` and `rules/` are not either, so a fresh clone starts empty.
 
 ## Commands
 
@@ -245,7 +234,7 @@ The bank labels its own transactions, and it is wrong often enough to matter. Th
 `rules/categories.json` maps a case-insensitive substring to a category. The code checks it against the description, the merchant and the account number of the payee.
 
 ```json
-{ "Storgata 1": "faste_utgifter/boligutgifter" }
+{ "Eksempelgata 1": "faste_utgifter/boligutgifter" }
 ```
 
 A pattern inside slashes is a **regex**. `"/\\bleie\\b/"` catches `Leie Juni`, and it does not catch `utleie`. Note the doubled backslash, because this is JSON. A bare street name catches every shop on that street.

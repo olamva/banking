@@ -29,7 +29,10 @@ Merge `origin/main` into the task branch only when GitHub reports a conflict. Th
 Use merge commits. Never force-push, bypass protection, or merge a PR stack.
 Keep GitHub's required CI check enabled. Keep strict branch updating off.
 
-Use `pnpm worktree:link` after dependency installation when T3 does not run setup.
+T3 runs dependency installation and worktree linking after creating a worktree.
+Use `pnpm worktree:link` after dependency installation when T3 does not run setup. It symlinks `.env`, `data` and `rules` back to the main checkout. `pnpm dev` in a worktree uses its own port in 4010-4089 and its own database.
+Follow [the thread workflow](docs/thread-workflow.md) for PR completion, permissions, merge checks, and cleanup.
+`pnpm shot` captures screenshots in headless WebKit and saves them to `~/.t3/userdata/attachments`.
 Keep each task's changes in its existing worktree.
 After merge, run `pnpm worktree:cleanup <path> <pr-number> --branch-only --apply` before the final response.
 This waits up to 2 minutes for auto-merge, verifies remote deletion, detaches the checkout, and deletes its merged local branch.
