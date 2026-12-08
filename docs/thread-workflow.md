@@ -2,7 +2,7 @@
 
 ## Setup
 
-T3 runs setup after worktree creation.
+T3 runs setup after worktree creation. The agent waits for it, because `t3.json` sets `"async": false`.
 A `projectScriptOverrides` entry in `~/.t3/userdata/settings.json` replaces `t3.json`.
 Keep the command in both files the same.
 Setup installs locked dependencies and links `.env`, `data`, and `rules` from the main checkout.
@@ -40,7 +40,7 @@ Run `pnpm check` before each push. It runs `pnpm test`, `pnpm typecheck` and `pn
 The `.githooks/pre-push` hook runs `pnpm release:check` and `pnpm check`, and it stops a push that fails.
 The hook tests HEAD and refuses a push with uncommitted changes. Do not use `--no-verify`.
 `pnpm worktree:link` sets `core.hooksPath` to `.githooks`.
-The `pr-guard.sh` hook stops `gh pr create` when the branch adds no release and the command has no `no release` label.
+The `pr-guard.sh` hook stops `pull_request_create` and `gh pr create` when the branch adds no release and the call has no `no release` label.
 Run one test file with `node --test <file>`. Node runs TypeScript without a loader.
 A linked worktree builds to `data.local/dist`.
 Use the babysit-pr skill to check every reported result and merge the exact reviewed commit.
@@ -54,8 +54,7 @@ Delete the local task branch after merge and remote branch deletion:
 pnpm worktree:cleanup /absolute/worktree/path 123 --branch-only --apply
 ```
 
-Run this step before the final response, while T3 remains open.
-The command waits up to 2 minutes for a pending auto-merge.
+Run this step when T3 reports the merge of a PR that `watch_pull_request` watches with `until` merged.
 It detaches the checkout at its existing commit and deletes the verified local branch and its configuration.
 It preserves ignored local files and thread history. It refuses uncommitted changes and commits outside `origin/main`.
 It requires remote branch deletion. Fetching prunes obsolete remote references.

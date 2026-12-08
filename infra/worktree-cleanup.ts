@@ -218,15 +218,7 @@ if (
     const cwd = process.cwd();
     const gh = (...args: string[]) =>
       JSON.parse(execFileSync("gh", args, { cwd, encoding: "utf8" }));
-    const view = () =>
-      gh("pr", "view", number!, "--json", `${fields},autoMergeRequest`);
-    let pr = merged ? undefined : view();
-    for (
-      const end = Date.now() + 120_000;
-      pr?.state === "OPEN" && pr.autoMergeRequest && Date.now() < end;
-      pr = view()
-    )
-      await new Promise((done) => setTimeout(done, 5000));
+    const pr = merged ? undefined : gh("pr", "view", number!, "--json", fields);
     git(cwd, "fetch", "--prune", "origin");
     const lines = pr
       ? [clean(cwd, path!, pr, apply, branchOnly)]
