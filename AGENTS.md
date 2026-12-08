@@ -11,13 +11,16 @@ Decide on the release again before each push. A PR that grows can need a release
 Limit releases to changes in the app, including performance. Scripts, CI and terminal output get `no release`.
 Apply the `no release` label to every other PR. CI requires one of the two.
 Run `pnpm check` before each push. The pre-push hook also runs it and `pnpm release:check`. Never use `--no-verify`.
-Pass `--label "no release"` to `gh pr create` when the branch adds no release. A label added later does not stop the first CI failure.
-Use the `babysit-pr` skill after creating or updating the PR.
+Load `pull_request_create`, `pull_request_merge`, `pull_request_respond` and `watch_pull_request` with one ToolSearch call.
+Open the PR with `pull_request_create`. It links the PR to the thread.
+Pass `labels: ["no release"]` to `pull_request_create` when the branch adds no release. A label added later does not stop the first CI failure.
+Use the `babysit-pr` skill after creating or updating the PR. Resolve each review thread with `pull_request_respond`.
 Complete implementation, relevant tests, and a review of the final diff before merging.
 Fix failures and resolve review feedback within the requested scope.
-Enable auto-merge with `gh pr merge --auto --merge` after you create the PR.
-Commit and push every file, such as a papercut, before you enable auto-merge. A merged branch takes no more commits.
-For a change that needs visual approval, enable auto-merge only after I approve.
+Then call `pull_request_merge` with `auto` true, method `merge`, and `expectedHeadSha` set to the pushed head.
+Call `watch_pull_request` with `until` merged, and end the turn. T3 wakes the thread when a check fails, a comment arrives, or the PR merges.
+Commit and push every file, such as a papercut, before you call `pull_request_merge`. A merged branch takes no more commits.
+For a change that needs visual approval, call `pull_request_merge` only after I approve.
 Continue through these steps without asking for routine confirmation.
 Ask only when a missing decision, permission, or external failure prevents progress.
 Notify the user in the thread when work needs input and when the PR merges.
@@ -29,13 +32,13 @@ Merge `origin/main` into the task branch only when GitHub reports a conflict. Th
 Use merge commits. Never force-push, bypass protection, or merge a PR stack.
 Keep GitHub's required CI check enabled. Keep strict branch updating off.
 
-T3 runs dependency installation and worktree linking after creating a worktree.
-Use `pnpm worktree:link` after dependency installation when T3 does not run setup. It symlinks `.env`, `data` and `rules` back to the main checkout. `pnpm dev` in a worktree uses its own port in 4010-4089 and its own database.
+T3 runs dependency installation and worktree linking after creating a worktree, before the agent starts.
+`pnpm worktree:link` symlinks `.env`, `data` and `rules` back to the main checkout. `pnpm dev` in a worktree uses its own port in 4010-4089 and its own database.
 Follow [the thread workflow](docs/thread-workflow.md) for PR completion, permissions, merge checks, and cleanup.
 `pnpm shot` captures screenshots in headless WebKit and saves them to `~/.t3/userdata/attachments`.
 Keep each task's changes in its existing worktree.
-After merge, run `pnpm worktree:cleanup <path> <pr-number> --branch-only --apply` before the final response.
-This waits up to 2 minutes for auto-merge, verifies remote deletion, detaches the checkout, and deletes its merged local branch.
+When T3 reports that the PR merged, run `pnpm worktree:cleanup <path> <pr-number> --branch-only --apply` before the final response. The watch ends with the merge.
+This verifies the merged PR and remote deletion, detaches the checkout, and deletes its merged local branch.
 If a task ends without a PR, and `git status --porcelain` and `git log origin/main..HEAD` show nothing, run `git switch --detach` and then `git branch -d <branch>` in the task worktree.
 Create a new task branch before making further commits in a detached checkout.
 T3 setup runs `pnpm worktree:cleanup --merged --apply`. It removes the worktrees of merged PRs and deletes merged `t3/` branches without a worktree.

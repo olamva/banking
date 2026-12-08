@@ -12,7 +12,7 @@
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "Bash|mcp__t3-code__pull_request_create",
         "hooks": [
           {
             "type": "command",
@@ -56,7 +56,11 @@
       "Bash(pnpm shot:*)",
       "Bash(pnpm rules:push)",
       "Bash(pnpm rules:pull)",
-      "Bash(pnpm receipts:seed)"
+      "Bash(pnpm receipts:seed)",
+      "mcp__t3-code__pull_request_create",
+      "mcp__t3-code__pull_request_merge",
+      "mcp__t3-code__pull_request_respond",
+      "mcp__t3-code__watch_pull_request"
     ],
     "deny": [
       "Bash(git push --force:*)",
