@@ -6,6 +6,9 @@
 # image from ghcr.io with it.
 ghcr_token = ""
 
+# The GitHub owner of the image, ghcr.io/<owner>/banking. Set it in a fork.
+ghcr_username = ""
+
 # An empty list denies everybody.
 allowed_emails = ["you@example.com"]
 

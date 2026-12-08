@@ -26,7 +26,7 @@ printf '{"auths":{"ghcr.io":{"auth":"%s"}}}\n' \
   "$(printf '%s:%s' "${user:-olamva}" "$(field ghcr_token)" | base64)" | put 600 /etc/banking/ghcr.json
 printf '%s\n' "$emails" | tr ',' '\n' | put 644 /etc/banking/emails
 put 644 /etc/banking/oauth2-proxy.cfg < "$here/oauth2-proxy.cfg"
-put 644 /etc/containers/systemd/banking.container < "$here/banking.container"
+sed "s#ghcr.io/olamva/#ghcr.io/${user:-olamva}/#" "$here/banking.container" | put 644 /etc/containers/systemd/banking.container
 put 644 /etc/containers/systemd/oauth2-proxy.container < "$here/oauth2-proxy.container"
 printf '%s {\n\treverse_proxy 127.0.0.1:4180\n}\n' "$domain" | put 644 /etc/caddy/Caddyfile
 

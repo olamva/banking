@@ -13,6 +13,7 @@ concurrency: release-stamp
 jobs:
   stamp:
     name: Add the merge time to new releases
+    if: github.repository == 'olamva/banking'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

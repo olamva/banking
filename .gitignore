@@ -15,6 +15,7 @@ node_modules
 *.pem
 *.key
 .env*
+!.env.example
 
 # personal data: raw API responses, the derived database, the dashboard
 data
@@ -38,3 +39,4 @@ rules
 # Xcode per-user state
 xcuserdata
 ios/Spending/server.txt
+.papercuts
