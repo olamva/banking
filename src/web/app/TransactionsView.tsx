@@ -58,7 +58,10 @@ export const TransactionsView = ({
   const { shown, record } = useMemo(() => {
     const live = { ...filters, search };
     if (!dropsItemsOnly(live))
-      return { shown: rows.filter((t) => matchesFilters(t, live)), record: all };
+      return {
+        shown: rows.filter((t) => matchesFilters(t, live)),
+        record: all,
+      };
     const cut = withoutItems(rows, all, live, names, kinds);
     const swap = new Map(cut.map((t) => [t.id, t]));
     return { shown: cut, record: all.map((t) => swap.get(t.id) ?? t) };

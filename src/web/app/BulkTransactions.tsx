@@ -165,8 +165,7 @@ export const BulkTransactions = ({
               <p className="mt-1 wrap-anywhere">
                 {plural(changed, "transaction")}{" "}
                 {changed === 1 ? "changes" : "change"} to{" "}
-                {COPY[file].to(value.trim())}
-                .
+                {COPY[file].to(value.trim())}.
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Use rule history to undo this entire edit.

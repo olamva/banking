@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { categorize } from "../../src/core/categorize.ts";
-import { narrowings, newConflicts, overlaps } from "../../src/core/narrowings.ts";
+import {
+  narrowings,
+  newConflicts,
+  overlaps,
+} from "../../src/core/narrowings.ts";
 import type { Categorized } from "../../src/core/types.ts";
 
 function row(overrides: Partial<Categorized>): Categorized {

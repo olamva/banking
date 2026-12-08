@@ -46,7 +46,10 @@ const COMPANY_FORM = /^(as|asa|ab|da|ans|nuf|ltd|inc)$/i;
 const wordKey = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 const words = (s: string) =>
-  ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  ` ${s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `;
 
 export function branchRule(
   rules: Record<string, string>,

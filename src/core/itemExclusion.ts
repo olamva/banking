@@ -18,7 +18,7 @@ export const droppedItem = (key: string, f: Filters, kind = ""): boolean =>
       g.kindsOut.some((k) => k === kind || k === topCategory(kind)),
   );
 
-export const dropsItemsOnly =(f: Filters): boolean =>
+export const dropsItemsOnly = (f: Filters): boolean =>
   !keepsItemsOnly(f) && groupsOf(f).some(hasItemFilter);
 
 export function withoutItems(
