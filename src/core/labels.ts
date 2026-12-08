@@ -42,8 +42,7 @@ export function buildLabels(txns: Categorized[], names: Names = {}): Labels {
   }
 
   return {
-    category: (slug) =>
-      names[slug] ?? mains.get(slug) ?? tidy(slug),
+    category: (slug) => names[slug] ?? mains.get(slug) ?? tidy(slug),
     subcategory: (category, sub) => {
       if (sub === null) return NO_SUB;
       return (

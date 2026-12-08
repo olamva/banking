@@ -6,11 +6,7 @@ import { merchantOf, subcategoryOf, type Axis } from "../../core/select.ts";
 import type { SubscriptionGroup } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Empty, Panel } from "./Cards.tsx";
-import {
-  AMOUNT_SIZE,
-  DataTable,
-  type Column,
-} from "./DataTable.tsx";
+import { AMOUNT_SIZE, DataTable, type Column } from "./DataTable.tsx";
 import { PickCell } from "./PickCell.tsx";
 import {
   categoryColor,

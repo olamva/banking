@@ -15,7 +15,18 @@ const oslo = new Intl.DateTimeFormat("sv-SE", {
 
 for (const name of readdirSync(DIR).filter((n) => PENDING_NAME.test(n))) {
   const path = `${DIR}/${name}`;
-  const merged = git("log", "-1", "--first-parent", "--diff-filter=A", "--format=%cI", "--", path);
-  const stamp = oslo.format(new Date(merged)).replace(" ", "T").replaceAll(":", "");
+  const merged = git(
+    "log",
+    "-1",
+    "--first-parent",
+    "--diff-filter=A",
+    "--format=%cI",
+    "--",
+    path,
+  );
+  const stamp = oslo
+    .format(new Date(merged))
+    .replace(" ", "T")
+    .replaceAll(":", "");
   git("mv", path, `${DIR}/${stamp}-${name}`);
 }

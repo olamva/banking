@@ -12,7 +12,7 @@
     "receipts:seed": "node --env-file=.env infra/receipts-seed.ts",
     "dev": "vite",
     "shot": "node infra/shot.ts",
-    "test": "oxlint && node --test 'test/**/*.test.ts'",
+    "test": "prettier --check . && oxlint && node --test 'test/**/*.test.ts'",
     "worktree:link": "node infra/worktree-link.ts",
     "typecheck": "tsc --noEmit",
     "check": "pnpm --silent test && pnpm --silent typecheck && pnpm --silent build",

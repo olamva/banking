@@ -352,7 +352,10 @@ test("an item exclusion removes only the item lines from each receipt", () => {
     {},
     {},
   );
-  assert.deepEqual(shown.map((t) => t.amount), [-18, -100]);
+  assert.deepEqual(
+    shown.map((t) => t.amount),
+    [-18, -100],
+  );
 });
 
 test("prices each purchase by kilo, litre or piece across pack sizes", () => {

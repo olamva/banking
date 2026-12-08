@@ -176,7 +176,9 @@ export function searchAsItem(rows: Categorized[], f: Filters): Filters {
   if (!f.search || f.or.length || keepsItemsOnly(f)) return f;
   const hits = rows.filter((t) => matchesFilters(t, f));
   const keys = new Set(
-    hits.flatMap((t) => t.items?.filter((k) => searchesItem(k, f.search)) ?? []),
+    hits.flatMap(
+      (t) => t.items?.filter((k) => searchesItem(k, f.search)) ?? [],
+    ),
   );
   return keys.size === 1 && !hits.some((t) => searchesText(t, f.search))
     ? { ...f, search: "", items: [...keys] }

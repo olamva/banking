@@ -67,7 +67,10 @@ test("settledBounds ends the axis before a current month that has no rows yet", 
   const november = [...july, txn({ id: "2", amount: -95, date: "2026-11-03" })];
   assert.equal(settledBounds(november, november, year, now).to, "2026-11-20");
   assert.equal(settledBounds(july, july, period("90d", now), now).to, now);
-  assert.equal(settledBounds(july, july, period("2025", now), now).to, "2025-12-31");
+  assert.equal(
+    settledBounds(july, july, period("2025", now), now).to,
+    "2025-12-31",
+  );
 });
 
 test("axisBounds never stops short of a row dated past today", () => {
