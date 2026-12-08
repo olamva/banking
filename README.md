@@ -21,6 +21,8 @@ pnpm dev                            # http://localhost:4000
 
 `.env` holds the SB1 credentials, and only the online commands read it. It is not in git, and `data/` and `rules/` are not either, so a fresh clone starts empty.
 
+Copy `.env.example` to `.env`. Register a client in the [SpareBank 1 developer portal](https://developer.sparebank1.no) to get the SB1 values. The receipt values are optional.
+
 ## Commands
 
 ```bash
@@ -156,7 +158,7 @@ The SB1 values arrive last, because the developer portal wants a redirect before
 
 1. Create a Google **OAuth client ID** of type **Web application**. Add `https://<domain>/oauth2/callback` to its **Authorised redirect URIs**. It must match exactly.
 2. Copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars`. Fill in the GitHub token, the allowlist, the domain and the two Google values. Leave the four SB1 values empty.
-3. Run `infra/oracle/launch.sh`. It retries while Oracle has no capacity, and it prints the public IP address.
+3. Run `infra/oracle/launch.sh`. It retries while Oracle has no capacity, and it prints the public IP address. Set `OCI_IDS` to a file with the line `SUB=<subnet OCID>`, `AD` to your availability domain, and `SSH_KEY` to your public key file. The script uses the OCI CLI profile `API`.
 4. Add a host `banking` with that address and the user `ubuntu` to `~/.ssh/config`. Point an A record for the domain at the address.
 5. Run `infra/oracle/configure.sh`. It puts the settings and the secrets on the VM and starts the services. Run it again after a change in `infra/oracle/`. Each run replaces the cookie secret, so every device signs in again.
 6. Run `pnpm rules:push`. The page now works, and it reads an empty database.

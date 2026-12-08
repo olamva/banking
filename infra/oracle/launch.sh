@@ -17,9 +17,9 @@ if [ -z "$instance" ]; then
   err="$(mktemp)"
   trap 'rm -f "$err"' EXIT
   until instance="$(oci compute instance launch --compartment-id "$compartment" \
-    --availability-domain "UTTG:EU-STOCKHOLM-1-AD-1" --display-name banking --shape "$shape" \
+    --availability-domain "${AD:-UTTG:EU-STOCKHOLM-1-AD-1}" --display-name banking --shape "$shape" \
     --image-id "$image" --boot-volume-size-in-gbs 50 --subnet-id "$subnet" --assign-public-ip true \
-    --ssh-authorized-keys-file ~/.ssh/id_ed25519.pub --user-data-file "$here/cloud-init.yaml" \
+    --ssh-authorized-keys-file "${SSH_KEY:-$HOME/.ssh/id_ed25519.pub}" --user-data-file "$here/cloud-init.yaml" \
     --wait-for-state RUNNING --max-wait-seconds 1200 --query 'data.id' --raw-output 2>"$err")"; do
     grep -qE 'capacity|TooManyRequests|InternalError' "$err" || { cat "$err" >&2; exit 1; }
     echo "$(date '+%F %T') $(grep -m1 '"message"' "$err" | tr -s ' ')"
