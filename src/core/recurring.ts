@@ -112,23 +112,22 @@ const chargesOf = (rows: Categorized[]): Charge[] =>
 
 const pricing = (charges: Charge[]) => {
   const last = charges.at(-1)!;
-  const settled = charges
-    .slice(-STEADY)
-    .every((c) => Math.abs(c.amount - last.amount) < 1);
-  if (charges.length >= STEADY && settled)
+  const run =
+    charges.length -
+    1 -
+    charges.findLastIndex((c) => Math.abs(c.amount - last.amount) >= 1);
+  if (run >= STEADY)
     return { amount: last.amount, variable: false, change: null };
-  const before = charges.slice(-6, -1).map((c) => c.amount);
+  const before = charges
+    .slice(0, -run)
+    .slice(-5)
+    .map((c) => c.amount);
   const spread = before.length ? Math.max(...before) - Math.min(...before) : 0;
   const variable =
     before.length >= 2 && spread > 0.1 * Math.max(...before, last.amount);
-  const prev = before.at(-1);
   const change =
-    !variable &&
-    before.length >= 2 &&
-    spread < 1 &&
-    prev !== undefined &&
-    Math.abs(last.amount - prev) >= 1
-      ? { from: prev, to: last.amount, date: last.date }
+    before.length >= 2 && spread < 1
+      ? { from: before.at(-1)!, to: last.amount, date: charges.at(-run)!.date }
       : null;
   const amount = variable
     ? round(charges.slice(-3).reduce((s, c) => s + c.amount, 0) / 3)

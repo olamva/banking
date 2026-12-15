@@ -68,6 +68,13 @@ test("a fixed price that rises reports the old and new price", () => {
   assert.equal(item!.variable, false);
 });
 
+test("a price rise stays a change after the second charge at the new price", () => {
+  const [item] = recurring(monthly([99, 99, 99, 99, 129, 129]));
+  assert.deepEqual(item!.change, { from: 99, to: 129, date: "2026-05-05" });
+  assert.equal(item!.variable, false);
+  assert.equal(item!.amount, 129);
+});
+
 test("a varying bill is priced at the average of its last three charges", () => {
   const [item] = recurring(monthly([300, 900, 400, 500]));
   assert.equal(item!.variable, true);

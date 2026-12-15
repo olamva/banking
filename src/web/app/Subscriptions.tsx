@@ -80,8 +80,8 @@ export const SubscriptionsView = ({
     .sort((a, b) => b.last.localeCompare(a.last));
   const perMonth = sum(active.map((i) => ({ amount: i.monthly })));
   const asOf = dataEnd(txns);
-  const soon = dueBetween(active, "", addDays(today, UPCOMING_DAYS), asOf);
-  const lateCount = soon.filter((d) => d.state === "late").length;
+  const soon = dueBetween(active, today, addDays(today, UPCOMING_DAYS), asOf);
+  const lateCount = active.filter((i) => i.late).length;
   const entries = monthEntries(items, month, asOf);
   const paid = sum(entries.filter((e) => e.state === "paid"));
   const left = sum(entries.filter((e) => e.state !== "paid"));
