@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   dueBetween,
   monthEntries,
+  nextOn,
   recurring,
 } from "../../src/core/recurring.ts";
 import type { Categorized } from "../../src/core/types.ts";
@@ -73,6 +74,34 @@ test("a price rise stays a change after the second charge at the new price", () 
   assert.deepEqual(item!.change, { from: 99, to: 129, date: "2026-05-05" });
   assert.equal(item!.variable, false);
   assert.equal(item!.amount, 129);
+});
+
+test("the next charge moves past a gap in the data, unless it is late", () => {
+  const [item] = recurring(monthly([129, 129, 129]));
+  assert.equal(nextOn(item!, "2026-05-20"), "2026-06-05");
+  const [late] = recurring([
+    ...monthly([129, 129, 129]),
+    txn("2026-04-08", -50, { counterparty: "Other" }),
+  ]);
+  assert.equal(nextOn(late!, "2026-05-20"), "2026-04-05");
+});
+
+test("fixed costs are bills and media are subscriptions", () => {
+  const items = recurring([
+    ...monthly([129, 129, 129]),
+    ...monthly([249, 249, 249]).map((t) => ({
+      ...t,
+      counterparty: "Telenor",
+      category: "faste_utgifter",
+    })),
+  ]);
+  assert.deepEqual(
+    items.map((i) => [i.name, i.kind]),
+    [
+      ["Telenor", "bill"],
+      ["Netflix", "subscription"],
+    ],
+  );
 });
 
 test("a varying bill is priced at the average of its last three charges", () => {

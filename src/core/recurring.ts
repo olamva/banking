@@ -29,6 +29,9 @@ const RHYTHMS: Rhythm[] = [
   { cadence: "yearly", days: 365.25, months: 12, min: 340, max: 390 },
 ];
 
+export type Kind = "subscription" | "bill";
+const BILLS = new Set(["faste_utgifter", "forsikring", "sparing"]);
+
 const IRREGULAR_ACTIVE_DAYS = 60;
 const NEW_DAYS = 60;
 const RECENT_GAPS = 6;
@@ -38,6 +41,7 @@ export type Charge = { date: string; amount: number };
 
 export type Recurring = {
   name: string;
+  kind: Kind;
   category: string;
   account: string;
   cadence: Cadence;
@@ -157,6 +161,7 @@ const itemOf = (
     : last >= addDays(asOf, -IRREGULAR_ACTIVE_DAYS);
   return {
     name,
+    kind: BILLS.has(latest.category) ? "bill" : "subscription",
     category: latest.category,
     account: latest.account,
     cadence: r?.cadence ?? "irregular",
@@ -231,6 +236,14 @@ export function dueBetween(
       return out;
     })
     .sort(byDate);
+}
+
+export function nextOn(item: Recurring, from: string): string | null {
+  const r = RHYTHMS.find((r) => r.cadence === item.cadence);
+  if (!r || !item.next || item.late) return item.next;
+  let n = 1;
+  while (step(r, item.last, n) < from) n++;
+  return step(r, item.last, n);
 }
 
 export function monthEntries(

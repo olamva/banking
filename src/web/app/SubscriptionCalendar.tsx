@@ -6,7 +6,7 @@ import {
 } from "../../core/recurring.ts";
 import { Empty } from "./Cards.tsx";
 import { fmtDay, fmtNOK } from "./format.ts";
-import { Dot, ROW, sum } from "./SubscriptionParts.tsx";
+import { Dot, ROW, sum, whenText } from "./SubscriptionParts.tsx";
 import { Button } from "./ui/button.tsx";
 import { cn } from "./ui/utils.ts";
 
@@ -88,12 +88,20 @@ export const Calendar = ({ month, entries, today }: CalendarProps) => {
 export interface MonthListProps {
   entries: Due[];
   today: string;
+  empty: string;
+  relative?: boolean;
   onOpen: (item: Recurring) => void;
 }
 
-export const MonthList = ({ entries, today, onOpen }: MonthListProps) =>
+export const MonthList = ({
+  entries,
+  today,
+  empty,
+  relative,
+  onOpen,
+}: MonthListProps) =>
   entries.length === 0 ? (
-    <Empty>No charges this month.</Empty>
+    <Empty>{empty}</Empty>
   ) : (
     <div className="space-y-3">
       {[...Map.groupBy(entries, (e) => e.date)].map(([date, list]) => (
@@ -101,7 +109,9 @@ export const MonthList = ({ entries, today, onOpen }: MonthListProps) =>
           <h3 className="flex justify-between text-xs text-muted-foreground">
             <span>
               {fmtDay(date)}
-              {date === today && ", today"}
+              {relative
+                ? `, ${whenText(date, today)}`
+                : date === today && ", today"}
             </span>
             {list.length > 1 && (
               <span className="tabular-nums">{fmtNOK(sum(list))}</span>

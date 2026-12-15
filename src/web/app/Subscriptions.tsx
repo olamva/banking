@@ -5,14 +5,18 @@ import {
   dataEnd,
   dueBetween,
   monthEntries,
+  nextOn,
   recurring,
+  type Cadence,
+  type Due,
+  type Kind,
   type Recurring,
 } from "../../core/recurring.ts";
 import { todayOslo } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Caret, Empty, Note, Panel, StatTile } from "./Cards.tsx";
 import { ChoiceToggle } from "./ChoiceToggle.tsx";
-import { fmtDate, fmtMonth, fmtNOK } from "./format.ts";
+import { fmtDate, fmtMonth, fmtNOK, fmtShortDate } from "./format.ts";
 import {
   CalendarIcon,
   Icon,
@@ -20,9 +24,10 @@ import {
   NextIcon,
   PrevIcon,
   RecurringIcon,
+  WarningIcon,
 } from "./icons.ts";
 import { Calendar, MonthList } from "./SubscriptionCalendar.tsx";
-import { ItemRow, sum } from "./SubscriptionParts.tsx";
+import { ItemRow, sum, whenText } from "./SubscriptionParts.tsx";
 import { Detail } from "./SubscriptionSheet.tsx";
 import { Button } from "./ui/button.tsx";
 import { ButtonGroup } from "./ui/button-group.tsx";
@@ -34,6 +39,8 @@ import {
 
 const UPCOMING_DAYS = 30;
 const STALE_DAYS = 3;
+const CHANGE_DAYS = 90;
+const RENEWALS = new Set<Cadence>(["quarterly", "halfyearly", "yearly"]);
 const monthOf = (date: string) => date.slice(0, 7);
 
 type Order = "next" | "cost";
@@ -48,6 +55,21 @@ const ORDERS: Record<Order, (a: Recurring, b: Recurring) => number> = {
   cost: (a, b) => b.monthly - a.monthly,
 };
 
+type Mode = "upcoming" | "calendar";
+const MODE_LABEL: Record<Mode, string> = {
+  upcoming: "Upcoming",
+  calendar: "Calendar",
+};
+
+const KINDS: Kind[] = ["subscription", "bill"];
+const KIND_LABEL: Record<Kind, string> = {
+  subscription: "Subscriptions",
+  bill: "Bills",
+};
+
+const monthly = (list: Recurring[]) =>
+  sum(list.map((i) => ({ amount: i.monthly })));
+
 interface SubscriptionsViewProps {
   txns: Categorized[];
   onTransactions: (name: string) => void;
@@ -60,7 +82,11 @@ export const SubscriptionsView = ({
   onNot,
 }: SubscriptionsViewProps) => {
   const today = todayOslo();
-  const items = useMemo(() => recurring(txns), [txns]);
+  const items = useMemo(
+    () => recurring(txns).map((i) => ({ ...i, next: nextOn(i, today) })),
+    [txns, today],
+  );
+  const [mode, setMode] = useState<Mode>("upcoming");
   const [month, setMonth] = useState(monthOf(today));
   const [order, setOrder] = useState<Order>("next");
   const [open, setOpen] = useState<string | null>(null);
@@ -78,18 +104,37 @@ export const SubscriptionsView = ({
   const stopped = items
     .filter((i) => !i.active)
     .sort((a, b) => b.last.localeCompare(a.last));
-  const perMonth = sum(active.map((i) => ({ amount: i.monthly })));
+  const groups = KINDS.map(
+    (kind) => [kind, active.filter((i) => i.kind === kind)] as const,
+  );
+  const perMonth = monthly(active);
   const asOf = dataEnd(txns);
   const soon = dueBetween(active, today, addDays(today, UPCOMING_DAYS), asOf);
-  const lateCount = active.filter((i) => i.late).length;
+  const late = active
+    .filter((i) => i.late)
+    .map((item): Due => ({
+      date: item.next!,
+      item,
+      amount: item.amount,
+      state: "late",
+    }));
+  const changes = active.filter(
+    (i) => i.change && i.change.date >= addDays(asOf, -CHANGE_DAYS),
+  );
+  const renewals = soon.filter((d) => RENEWALS.has(d.item.cadence));
   const entries = monthEntries(items, month, asOf);
   const paid = sum(entries.filter((e) => e.state === "paid"));
-  const left = sum(entries.filter((e) => e.state !== "paid"));
+  const left = sum(
+    entries.filter(
+      (e) => e.state === "late" || (e.state === "due" && e.date >= today),
+    ),
+  );
   const shown = items.find((i) => i.name === open);
+  const openItem = (i: Recurring) => setOpen(i.name);
 
   return (
     <>
-      <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-full">
+      <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2">
         <StatTile
           label="Per month"
           value={fmtNOK(perMonth)}
@@ -100,17 +145,43 @@ export const SubscriptionsView = ({
           value={fmtNOK(sum(soon))}
           sub={[
             soon.length === 1 ? "1 charge" : `${soon.length} charges`,
-            lateCount ? `${lateCount} late` : "",
+            late.length ? `${late.length} late` : "",
           ]
             .filter(Boolean)
             .join(", ")}
         />
-        <StatTile
-          label="Active"
-          value={String(active.length)}
-          sub={`${stopped.length} stopped`}
-        />
+        {groups.map(([kind, list]) => (
+          <StatTile
+            key={kind}
+            label={KIND_LABEL[kind]}
+            value={fmtNOK(monthly(list))}
+            sub={`per month, ${list.length} active`}
+          />
+        ))}
       </div>
+
+      {(changes.length > 0 || renewals.length > 0) && (
+        <div className="mb-8 space-y-2 rounded-lg border p-3">
+          {changes.map((i) => (
+            <Note key={i.name} icon={WarningIcon} className="text-foreground">
+              {i.name} went {i.change!.to > i.change!.from ? "up" : "down"} from{" "}
+              {fmtNOK(i.change!.from)} to {fmtNOK(i.change!.to)} on{" "}
+              {fmtShortDate(i.change!.date)}.
+            </Note>
+          ))}
+          {renewals.map((d) => (
+            <Note
+              key={`${d.item.name}${d.date}`}
+              icon={CalendarIcon}
+              className="text-foreground"
+            >
+              {d.item.name} renews {whenText(d.date, today)}, on{" "}
+              {fmtShortDate(d.date)}, for {fmtNOK(d.amount)}.
+            </Note>
+          ))}
+        </div>
+      )}
+
       {asOf < addDays(today, -STALE_DAYS) && (
         <Note icon={InfoIcon} className="-mt-4 mb-8">
           The bank data ends on {fmtDate(asOf)}. Refresh to see the charges
@@ -118,80 +189,124 @@ export const SubscriptionsView = ({
         </Note>
       )}
 
-      <Panel
-        title={fmtMonth(month)}
-        icon={CalendarIcon}
-        description={[
-          paid ? `${fmtNOK(paid)} paid` : "",
-          left ? `${fmtNOK(left)} still to come` : "",
-        ]
-          .filter(Boolean)
-          .join(", ")}
-        action={
-          <ButtonGroup>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label="The month before"
-              onClick={() => setMonth(monthOf(addMonths(`${month}-01`, -1)))}
-            >
-              <Icon icon={PrevIcon} size={14} />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={month === monthOf(today)}
-              onClick={() => setMonth(monthOf(today))}
-            >
-              This month
-            </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label="The month after"
-              onClick={() => setMonth(monthOf(addMonths(`${month}-01`, 1)))}
-            >
-              <Icon icon={NextIcon} size={14} />
-            </Button>
-          </ButtonGroup>
-        }
-      >
-        <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
-          <Calendar month={month} entries={entries} today={today} />
-          <MonthList
-            entries={entries}
-            today={today}
-            onOpen={(i) => setOpen(i.name)}
-          />
-        </div>
-      </Panel>
-
-      <Panel
-        className="mt-8"
-        title="Active"
-        icon={RecurringIcon}
-        description={`${active.length} subscriptions and bills, ${fmtNOK(perMonth)} per month`}
-        action={
-          <ChoiceToggle
-            value={order}
-            offered={["next", "cost"]}
-            labels={ORDER_LABEL}
-            name="Sort by"
-            onChange={setOrder}
-          />
-        }
-      >
-        <ul>
-          {active.map((item) => (
-            <ItemRow
-              key={item.name}
-              item={item}
+      <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-2">
+        <Panel
+          title={mode === "upcoming" ? "Charges" : fmtMonth(month)}
+          icon={CalendarIcon}
+          description={
+            mode === "calendar"
+              ? [
+                  paid ? `${fmtNOK(paid)} paid` : "",
+                  left ? `${fmtNOK(left)} still to come` : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : undefined
+          }
+          action={
+            <div className="flex flex-wrap gap-2">
+              {mode === "calendar" && (
+                <ButtonGroup>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="The month before"
+                    onClick={() =>
+                      setMonth(monthOf(addMonths(`${month}-01`, -1)))
+                    }
+                  >
+                    <Icon icon={PrevIcon} size={14} />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={month === monthOf(today)}
+                    onClick={() => setMonth(monthOf(today))}
+                  >
+                    This month
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="The month after"
+                    onClick={() =>
+                      setMonth(monthOf(addMonths(`${month}-01`, 1)))
+                    }
+                  >
+                    <Icon icon={NextIcon} size={14} />
+                  </Button>
+                </ButtonGroup>
+              )}
+              <ChoiceToggle
+                value={mode}
+                offered={["upcoming", "calendar"]}
+                labels={MODE_LABEL}
+                name="Show"
+                onChange={setMode}
+              />
+            </div>
+          }
+        >
+          {mode === "upcoming" ? (
+            <MonthList
+              entries={[...late, ...soon]}
               today={today}
-              onOpen={(i) => setOpen(i.name)}
+              empty={`No charges in the next ${UPCOMING_DAYS} days.`}
+              relative
+              onOpen={openItem}
             />
-          ))}
-        </ul>
-      </Panel>
+          ) : (
+            <div className="@container">
+              <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2">
+                <Calendar month={month} entries={entries} today={today} />
+                <MonthList
+                  entries={entries}
+                  today={today}
+                  empty="No charges this month."
+                  onOpen={openItem}
+                />
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        <Panel
+          title="Active"
+          icon={RecurringIcon}
+          action={
+            <ChoiceToggle
+              value={order}
+              offered={["next", "cost"]}
+              labels={ORDER_LABEL}
+              name="Sort by"
+              onChange={setOrder}
+            />
+          }
+        >
+          <div className="space-y-4">
+            {groups.map(
+              ([kind, list]) =>
+                list.length > 0 && (
+                  <section key={kind}>
+                    <h3 className="text-xs text-muted-foreground">
+                      {KIND_LABEL[kind]}
+                    </h3>
+                    <ul>
+                      {list.map((item) => (
+                        <ItemRow
+                          key={item.name}
+                          item={item}
+                          today={today}
+                          onOpen={openItem}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ),
+            )}
+          </div>
+        </Panel>
+      </div>
 
       {stopped.length > 0 && (
         <Collapsible
@@ -216,7 +331,7 @@ export const SubscriptionsView = ({
                   key={item.name}
                   item={item}
                   today={today}
-                  onOpen={(i) => setOpen(i.name)}
+                  onOpen={openItem}
                 />
               ))}
             </ul>

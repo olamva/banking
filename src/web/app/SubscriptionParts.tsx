@@ -2,6 +2,7 @@ import type { Cadence, Recurring } from "../../core/recurring.ts";
 import { categoryColor, fmtNOK, fmtShortDate } from "./format.ts";
 import { Badge } from "./ui/badge.tsx";
 import { Button } from "./ui/button.tsx";
+import { cn } from "./ui/utils.ts";
 
 export const CADENCE_LABEL: Record<Cadence, string> = {
   weekly: "Weekly",
@@ -43,8 +44,29 @@ export const metaText = (item: Recurring, today: string) => {
   if (!item.next) return `${cadence}, last ${fmtShortDate(item.last)}`;
   return item.next < today
     ? `${cadence}, expected ${fmtShortDate(item.next)}`
-    : `${cadence}, next ${fmtShortDate(item.next)}, ${whenText(item.next, today)}`;
+    : `${cadence}, ${whenText(item.next, today)}`;
 };
+
+const MONTH = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  timeZone: "UTC",
+});
+
+export const DateChip = ({ date, late }: { date: string; late: boolean }) => (
+  <span
+    className={cn(
+      "flex w-10 shrink-0 flex-col items-center rounded-md border py-0.5 leading-tight",
+      late && "border-bad/40 text-bad",
+    )}
+  >
+    <span className="text-[10px] uppercase opacity-70">
+      {MONTH.format(new Date(`${date}T00:00:00Z`))}
+    </span>
+    <span className="text-sm font-semibold tabular-nums">
+      {Number(date.slice(8))}
+    </span>
+  </span>
+);
 
 export const ItemBadges = ({ item }: { item: Recurring }) => (
   <>
@@ -86,7 +108,13 @@ export interface RowProps {
 export const ItemRow = ({ item, today, onOpen }: RowProps) => (
   <li>
     <Button variant="ghost" onClick={() => onOpen(item)} className={ROW}>
-      <Dot category={item.category} />
+      {item.active && item.next ? (
+        <DateChip date={item.next} late={item.late} />
+      ) : (
+        <span className="flex w-10 shrink-0 justify-center">
+          <Dot category={item.category} />
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="min-w-0 truncate font-medium">{item.name}</span>

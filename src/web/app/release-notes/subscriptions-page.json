@@ -3,19 +3,19 @@
   "highlights": [
     {
       "title": "A Subscriptions page",
-      "detail": "See what you pay each month and year, and the date and amount of each next charge.",
+      "detail": "See what you pay each month, split into subscriptions and bills, with the date of each next charge.",
       "area": "app",
       "kind": "new"
     },
     {
-      "title": "A calendar of charges",
-      "detail": "Each month shows paid, expected and late charges. Step forward to see the months ahead.",
+      "title": "Upcoming charges and a calendar",
+      "detail": "See the charges of the next 30 days, or a calendar of paid, expected and late charges.",
       "area": "app",
       "kind": "new"
     },
     {
       "title": "Price changes and stopped plans",
-      "detail": "A badge marks a new price. A plan that misses its charge moves to Stopped.",
+      "detail": "A note shows a new price or a renewal soon. A plan that misses its charge moves to Stopped.",
       "area": "app",
       "kind": "new"
     }
