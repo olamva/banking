@@ -103,7 +103,7 @@ export const SubscriptionsView = ({
             lateCount ? `${lateCount} late` : "",
           ]
             .filter(Boolean)
-            .join(" · ")}
+            .join(", ")}
         />
         <StatTile
           label="Active"
@@ -126,7 +126,7 @@ export const SubscriptionsView = ({
           left ? `${fmtNOK(left)} still to come` : "",
         ]
           .filter(Boolean)
-          .join(" · ")}
+          .join(", ")}
         action={
           <ButtonGroup>
             <Button
@@ -170,7 +170,7 @@ export const SubscriptionsView = ({
         className="mt-8"
         title="Active"
         icon={RecurringIcon}
-        description={`${active.length} subscriptions and bills · ${fmtNOK(perMonth)} per month`}
+        description={`${active.length} subscriptions and bills, ${fmtNOK(perMonth)} per month`}
         action={
           <ChoiceToggle
             value={order}

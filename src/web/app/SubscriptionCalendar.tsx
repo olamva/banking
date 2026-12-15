@@ -101,7 +101,7 @@ export const MonthList = ({ entries, today, onOpen }: MonthListProps) =>
           <h3 className="flex justify-between text-xs text-muted-foreground">
             <span>
               {fmtDay(date)}
-              {date === today && " · Today"}
+              {date === today && ", today"}
             </span>
             {list.length > 1 && (
               <span className="tabular-nums">{fmtNOK(sum(list))}</span>

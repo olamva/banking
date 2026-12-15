@@ -39,11 +39,11 @@ export const sideCost = (item: Recurring) =>
 export const metaText = (item: Recurring, today: string) => {
   const cadence = CADENCE_LABEL[item.cadence];
   if (!item.active)
-    return `${cadence} · Last charged ${fmtShortDate(item.last)}`;
-  if (!item.next) return `${cadence} · Last ${fmtShortDate(item.last)}`;
+    return `${cadence}, last charged ${fmtShortDate(item.last)}`;
+  if (!item.next) return `${cadence}, last ${fmtShortDate(item.last)}`;
   return item.next < today
-    ? `${cadence} · Expected ${fmtShortDate(item.next)}`
-    : `${cadence} · Next ${fmtShortDate(item.next)}, ${whenText(item.next, today)}`;
+    ? `${cadence}, expected ${fmtShortDate(item.next)}`
+    : `${cadence}, next ${fmtShortDate(item.next)}, ${whenText(item.next, today)}`;
 };
 
 export const ItemBadges = ({ item }: { item: Recurring }) => (

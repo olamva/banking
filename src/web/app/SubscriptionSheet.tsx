@@ -56,7 +56,7 @@ export const Detail = ({
               <ItemBadges item={item} />
             </SheetTitle>
             <SheetDescription className="mt-1 text-xs">
-              {CADENCE_LABEL[item.cadence]} · {categoryLabel(item.category)} ·{" "}
+              {CADENCE_LABEL[item.cadence]}, {categoryLabel(item.category)},{" "}
               {item.account}
             </SheetDescription>
           </div>
