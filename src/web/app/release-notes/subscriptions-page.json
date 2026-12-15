@@ -1,0 +1,23 @@
+{
+  "bump": "minor",
+  "highlights": [
+    {
+      "title": "A Subscriptions page",
+      "detail": "See what you pay each month and year, and the date and amount of each next charge.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "A calendar of charges",
+      "detail": "Each month shows paid, expected and late charges. Step forward to see the months ahead.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Price changes and stopped plans",
+      "detail": "A badge marks a new price. A plan that misses its charge moves to Stopped.",
+      "area": "app",
+      "kind": "new"
+    }
+  ]
+}

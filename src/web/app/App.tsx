@@ -14,6 +14,7 @@ import type { RuleFile } from "../../core/ruleFiles.ts";
 import {
   accountShown,
   axisBounds,
+  clearFilters,
   distinctCategories,
   distinctMonths,
   distinctSubcategories,
@@ -62,6 +63,7 @@ import { FileDialog } from "./RuleDialog.tsx";
 import { RuleHeading, RuleSearch, RulesView } from "./Rules.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
+import { SubscriptionsView } from "./Subscriptions.tsx";
 import { TransactionsView } from "./TransactionsView.tsx";
 import { Balances } from "./Balances.tsx";
 import type { Balance } from "../../core/balances.ts";
@@ -248,6 +250,17 @@ export const App = () => {
         balances={<Balances txns={loaded} anchors={balances} period={p} />}
       />
     ),
+    subscriptions: () => (
+      <SubscriptionsView
+        txns={txns}
+        onTransactions={(name) => {
+          setFilters((f) => ({ ...clearFilters(f), merchants: [name] }));
+          setChosen("all");
+          setView("transactions");
+        }}
+        onNot={(txn) => setFiling({ txn, file: "not-subscriptions" })}
+      />
+    ),
     transactions: () => (
       <TransactionsView
         rows={inPeriod}
@@ -312,7 +325,7 @@ export const App = () => {
             controls={
               view === "settings" ? (
                 <RuleSearch file={ruleFile} find={find} onFind={setFind} />
-              ) : (
+              ) : view === "subscriptions" ? null : (
                 <>
                   <PeriodPicker
                     months={months}
@@ -353,7 +366,7 @@ export const App = () => {
               )
             }
           >
-            {view !== "settings" && (
+            {view !== "settings" && view !== "subscriptions" && (
               <FilterChips
                 specs={specs}
                 rows={inPeriod}

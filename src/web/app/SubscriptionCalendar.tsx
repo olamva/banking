@@ -1,0 +1,139 @@
+import {
+  addDays,
+  addMonths,
+  type Due,
+  type Recurring,
+} from "../../core/recurring.ts";
+import { Empty } from "./Cards.tsx";
+import { fmtDay, fmtNOK } from "./format.ts";
+import { Dot, ROW, sum } from "./SubscriptionParts.tsx";
+import { Button } from "./ui/button.tsx";
+import { cn } from "./ui/utils.ts";
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const NOK = new Intl.NumberFormat("nb-NO");
+
+const STATE_LABEL: Record<Due["state"], string> = {
+  paid: "Paid",
+  due: "",
+  late: "Late",
+};
+
+const STATE_TONE: Record<Due["state"], string> = {
+  paid: "text-muted-foreground",
+  due: "",
+  late: "text-bad",
+};
+
+export interface CalendarProps {
+  month: string;
+  entries: Due[];
+  today: string;
+}
+
+export const Calendar = ({ month, entries, today }: CalendarProps) => {
+  const first = `${month}-01`;
+  const days = Number(addDays(addMonths(first, 1), -1).slice(8));
+  const offset = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const byDay = Map.groupBy(entries, (e) => e.date);
+  return (
+    <div className="grid grid-cols-7 gap-1 text-center text-xs">
+      {WEEKDAYS.map((d) => (
+        <div key={d} className="pb-1 text-muted-foreground">
+          {d}
+        </div>
+      ))}
+      {Array.from({ length: offset }, (_, i) => (
+        <div key={`gap${i}`} />
+      ))}
+      {Array.from({ length: days }, (_, i) => {
+        const date = `${month}-${String(i + 1).padStart(2, "0")}`;
+        const list = byDay.get(date) ?? [];
+        const tone = list.some((e) => e.state === "late")
+          ? "text-bad"
+          : list.every((e) => e.state === "paid")
+            ? "text-muted-foreground"
+            : "text-foreground";
+        return (
+          <div
+            key={date}
+            className={cn(
+              "flex min-h-12 flex-col items-center gap-0.5 rounded-md py-1",
+              list.length > 0 && "bg-muted/60",
+              date === today && "ring-1 ring-foreground/40",
+            )}
+          >
+            <span
+              className={cn(
+                "text-muted-foreground",
+                date === today && "font-semibold text-foreground",
+              )}
+            >
+              {i + 1}
+            </span>
+            {list.length > 0 && (
+              <span
+                className={cn("text-[11px] font-medium tabular-nums", tone)}
+              >
+                {NOK.format(Math.round(sum(list)))}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+export interface MonthListProps {
+  entries: Due[];
+  today: string;
+  onOpen: (item: Recurring) => void;
+}
+
+export const MonthList = ({ entries, today, onOpen }: MonthListProps) =>
+  entries.length === 0 ? (
+    <Empty>No charges this month.</Empty>
+  ) : (
+    <div className="space-y-3">
+      {[...Map.groupBy(entries, (e) => e.date)].map(([date, list]) => (
+        <section key={date}>
+          <h3 className="flex justify-between text-xs text-muted-foreground">
+            <span>
+              {fmtDay(date)}
+              {date === today && " · Today"}
+            </span>
+            {list.length > 1 && (
+              <span className="tabular-nums">{fmtNOK(sum(list))}</span>
+            )}
+          </h3>
+          <ul>
+            {list.map((e) => (
+              <li key={e.item.name}>
+                <Button
+                  variant="ghost"
+                  onClick={() => onOpen(e.item)}
+                  className={cn(ROW, "py-1.5 text-[13px]")}
+                >
+                  <Dot category={e.item.category} />
+                  <span className="min-w-0 flex-1 truncate">{e.item.name}</span>
+                  <span className={cn("shrink-0 text-xs", STATE_TONE[e.state])}>
+                    {STATE_LABEL[e.state]}
+                  </span>
+                  <span
+                    className={cn(
+                      "w-20 shrink-0 text-right tabular-nums",
+                      e.state === "paid" && "text-muted-foreground",
+                    )}
+                  >
+                    {e.state !== "paid" && e.item.variable && "≈ "}
+                    {fmtNOK(e.amount)}
+                  </span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
