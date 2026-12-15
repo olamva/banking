@@ -2,7 +2,7 @@ import type { Recurring } from "../../core/recurring.ts";
 import type { Categorized } from "../../core/types.ts";
 import { categoryLabel, fmtDate, fmtNOK, fmtShortDate } from "./format.ts";
 import { ExcludeIcon, Icon, TransactionsIcon } from "./icons.ts";
-import { CADENCE_LABEL, ItemBadges, approx } from "./SubscriptionParts.tsx";
+import { ItemBadges, approx, cadenceText } from "./SubscriptionParts.tsx";
 import { Button } from "./ui/button.tsx";
 import {
   Sheet,
@@ -56,7 +56,7 @@ export const Detail = ({
               <ItemBadges item={item} />
             </SheetTitle>
             <SheetDescription className="mt-1 text-xs">
-              {CADENCE_LABEL[item.cadence]}, {categoryLabel(item.category)},{" "}
+              {cadenceText(item)}, {categoryLabel(item.category)},{" "}
               {item.account}
             </SheetDescription>
           </div>

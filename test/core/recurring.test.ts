@@ -199,6 +199,44 @@ test("an uneven rhythm is irregular, with a year of charges as per month", () =>
   assert.equal(item!.monthly, 30);
 });
 
+test("charges in the same months each year repeat on those dates", () => {
+  const [item] = recurring(
+    [
+      "2024-02-16",
+      "2024-10-16",
+      "2025-02-07",
+      "2025-10-20",
+      "2026-02-16",
+      "2026-10-19",
+    ].map((d) => txn(d, -150)),
+  );
+  assert.equal(item!.cadence, "seasonal");
+  assert.equal(item!.monthly, 25);
+  assert.equal(item!.next, "2027-02-16");
+  assert.deepEqual(
+    dueBetween([item!], "2027-01-01", "2027-12-31", "2026-10-19").map(
+      (d) => d.date,
+    ),
+    ["2027-02-16", "2027-10-19"],
+  );
+});
+
+test("uneven gaps around half a year still repeat every 6 months", () => {
+  const [item] = recurring(
+    [
+      "2023-07-17",
+      "2023-12-05",
+      "2024-06-19",
+      "2024-12-02",
+      "2025-07-30",
+      "2026-01-02",
+      "2026-06-15",
+    ].map((d) => txn(d, -700)),
+  );
+  assert.equal(item!.cadence, "halfyearly");
+  assert.equal(item!.next, "2026-12-15");
+});
+
 test("a month lists paid charges, and expected ones as late before today", () => {
   const items = recurring([
     txn("2026-01-05", -129),

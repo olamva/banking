@@ -9,6 +9,7 @@ export type Cadence =
   | "quarterly"
   | "halfyearly"
   | "yearly"
+  | "seasonal"
   | "irregular";
 
 type Rhythm = {
@@ -45,6 +46,7 @@ export type Recurring = {
   category: string;
   account: string;
   cadence: Cadence;
+  anchors: string[];
   charges: Charge[];
   amount: number;
   variable: boolean;
@@ -90,15 +92,44 @@ const median = (xs: number[]) => {
   return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 };
 
-const rhythmOf = (charges: Charge[]): Rhythm | null => {
+const gapsOf = (charges: Charge[]) => {
   const dates = charges.slice(-RECENT_GAPS - 1).map((c) => dayOf(c.date));
-  const gaps = dates.slice(1).map((d, i) => d - dates[i]!);
+  return dates.slice(1).map((d, i) => d - dates[i]!);
+};
+
+const looseOf = (charges: Charge[]): Rhythm | null => {
+  const gaps = gapsOf(charges);
+  if (gaps.length < 2) return null;
+  const mean = gaps.reduce((s, g) => s + g, 0) / gaps.length;
+  const r = RHYTHMS.find((r) => mean >= r.min && mean <= r.max);
+  return r && gaps.every((g) => g >= r.days / 2 && g <= r.days * 1.5)
+    ? r
+    : null;
+};
+
+const rhythmOf = (charges: Charge[]): Rhythm | null => {
+  const gaps = gapsOf(charges);
   if (gaps.length === 0) return null;
   const mid = median(gaps);
   const r = RHYTHMS.find((r) => mid >= r.min && mid <= r.max);
   if (!r) return null;
   const fits = gaps.filter((g) => g >= r.min && g <= r.max).length;
   return fits * 2 >= gaps.length ? r : null;
+};
+
+const YEARLY = RHYTHMS.at(-1)!;
+const SEASON_DAYS = 330;
+const SEASON_SLACK = 20;
+
+const seasonOf = (charges: Charge[]): string[] | null => {
+  const days = charges.map((c) => dayOf(c.date));
+  const anchors = charges
+    .map((c) => c.date)
+    .filter((d) => d > addDays(charges.at(-1)!.date, -SEASON_DAYS));
+  const echoed = anchors.every((a) =>
+    days.some((d) => Math.abs(d - dayOf(addMonths(a, -12))) <= SEASON_SLACK),
+  );
+  return anchors.length >= 2 && echoed ? anchors : null;
 };
 
 const graceOf = (r: Rhythm) =>
@@ -149,9 +180,12 @@ const itemOf = (
   const latest = rows.reduce((a, t) => (t.date >= a.date ? t : a));
   const first = charges[0]!.date;
   const last = charges.at(-1)!.date;
-  const r = rhythmOf(charges);
+  const steady = rhythmOf(charges);
+  const season = steady ? null : seasonOf(charges);
+  const r = steady ?? (season ? YEARLY : looseOf(charges));
+  const anchors = season ?? (r ? [last] : []);
   const { amount, variable, change } = pricing(charges);
-  const next = r ? step(r, last) : null;
+  const next = r ? step(r, anchors[0]!) : null;
   const yearAgo = addDays(asOf, -365);
   const lastYear = charges
     .filter((c) => c.date > yearAgo)
@@ -164,7 +198,8 @@ const itemOf = (
     kind: BILLS.has(latest.category) ? "bill" : "subscription",
     category: latest.category,
     account: latest.account,
-    cadence: r?.cadence ?? "irregular",
+    cadence: season ? "seasonal" : (r?.cadence ?? "irregular"),
+    anchors,
     charges,
     amount,
     variable,
@@ -172,7 +207,7 @@ const itemOf = (
     monthly: round(
       r
         ? r.months
-          ? amount / r.months
+          ? (amount * anchors.length) / r.months
           : (amount * 365.25) / r.days / 12
         : lastYear / 12,
     ),
@@ -208,6 +243,13 @@ export function recurring(txns: Categorized[]): Recurring[] {
     .sort((a, b) => b.monthly - a.monthly);
 }
 
+function* datesOf(item: Recurring) {
+  const cadence = item.cadence === "seasonal" ? "yearly" : item.cadence;
+  const r = RHYTHMS.find((r) => r.cadence === cadence);
+  if (!r) return;
+  for (let n = 1; ; n++) yield* item.anchors.map((a) => step(r, a, n));
+}
+
 const byDate = (a: Due, b: Due) =>
   a.date.localeCompare(b.date) || b.amount - a.amount;
 
@@ -219,11 +261,9 @@ export function dueBetween(
 ): Due[] {
   return items
     .flatMap((item) => {
-      const r = RHYTHMS.find((r) => r.cadence === item.cadence);
-      if (!item.active || !r) return [];
+      if (!item.active) return [];
       const out: Due[] = [];
-      for (let n = 1; ; n++) {
-        const date = step(r, item.last, n);
+      for (const date of datesOf(item)) {
         if (date > to) break;
         if (date >= from)
           out.push({
@@ -239,11 +279,9 @@ export function dueBetween(
 }
 
 export function nextOn(item: Recurring, from: string): string | null {
-  const r = RHYTHMS.find((r) => r.cadence === item.cadence);
-  if (!r || !item.next || item.late) return item.next;
-  let n = 1;
-  while (step(r, item.last, n) < from) n++;
-  return step(r, item.last, n);
+  if (!item.next || item.late) return item.next;
+  for (const date of datesOf(item)) if (date >= from) return date;
+  return null;
 }
 
 export function monthEntries(

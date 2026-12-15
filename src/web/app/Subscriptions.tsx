@@ -40,7 +40,12 @@ import {
 const UPCOMING_DAYS = 30;
 const STALE_DAYS = 3;
 const CHANGE_DAYS = 90;
-const RENEWALS = new Set<Cadence>(["quarterly", "halfyearly", "yearly"]);
+const RENEWALS = new Set<Cadence>([
+  "quarterly",
+  "halfyearly",
+  "yearly",
+  "seasonal",
+]);
 const monthOf = (date: string) => date.slice(0, 7);
 
 type Order = "next" | "cost";

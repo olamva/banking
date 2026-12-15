@@ -12,8 +12,21 @@ export const CADENCE_LABEL: Record<Cadence, string> = {
   quarterly: "Every 3 months",
   halfyearly: "Every 6 months",
   yearly: "Yearly",
+  seasonal: "Some months each year",
   irregular: "Irregular",
 };
+
+const MONTH = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  timeZone: "UTC",
+});
+const monthName = (date: string) => MONTH.format(new Date(`${date}T00:00:00Z`));
+const LIST = new Intl.ListFormat("en-GB");
+
+export const cadenceText = (item: Recurring) =>
+  item.cadence === "seasonal"
+    ? `Every ${LIST.format(item.anchors.map(monthName))}`
+    : CADENCE_LABEL[item.cadence];
 
 export const sum = (list: { amount: number }[]) =>
   list.reduce((s, x) => s + x.amount, 0);
@@ -38,7 +51,7 @@ export const sideCost = (item: Recurring) =>
     : `${fmtNOK(item.monthly)} / month`;
 
 export const metaText = (item: Recurring, today: string) => {
-  const cadence = CADENCE_LABEL[item.cadence];
+  const cadence = cadenceText(item);
   if (!item.active)
     return `${cadence}, last charged ${fmtShortDate(item.last)}`;
   if (!item.next) return `${cadence}, last ${fmtShortDate(item.last)}`;
@@ -47,11 +60,6 @@ export const metaText = (item: Recurring, today: string) => {
     : `${cadence}, ${whenText(item.next, today)}`;
 };
 
-const MONTH = new Intl.DateTimeFormat("en-GB", {
-  month: "short",
-  timeZone: "UTC",
-});
-
 export const DateChip = ({ date, late }: { date: string; late: boolean }) => (
   <span
     className={cn(
@@ -59,9 +67,7 @@ export const DateChip = ({ date, late }: { date: string; late: boolean }) => (
       late && "border-bad/40 text-bad",
     )}
   >
-    <span className="text-[10px] uppercase opacity-70">
-      {MONTH.format(new Date(`${date}T00:00:00Z`))}
-    </span>
+    <span className="text-[10px] uppercase opacity-70">{monthName(date)}</span>
     <span className="text-sm font-semibold tabular-nums">
       {Number(date.slice(8))}
     </span>
