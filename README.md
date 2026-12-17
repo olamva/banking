@@ -76,7 +76,9 @@ Categories, merchants, accounts and countries each filter as two lists. In a pic
 
 _Balances_ under the main chart of _Overview_ shows each account's balance on a date and a line per account over the period. The filters do not change it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
 
-The page lists subscriptions per subscription, not per charge. _Per month_ shows the last payment, not the average.
+_Subscriptions_ finds a rhythm in each payee that the bank or `rules/subscriptions.json` flags. It accepts a fixed interval, the same months each year, or an uneven gap around a fixed interval. It shows the next charge dates and a calendar, and it takes no period. A plan that misses its charge moves to _Stopped_. The _Recurring_ filter keeps the rows of subscription payees or bill payees on any page.
+
+_Logos_ in Settings maps a payee to its website or to an image link. The server fetches the icon from that site once and keeps it in `data/logos/`. No other service sees the list.
 
 Every rule save writes a snapshot to `rules/.history/`. _Undo the last change_ steps back one edit, and the version list restores any older state. Nothing leaves the history. The site edits its own copy, so `pnpm rules:push` stops when the site holds an edit that this machine does not, and it names `pnpm rules:pull`. The pull takes each file that only the site changed and stops only for a file that both sides changed.
 
