@@ -21,6 +21,7 @@ import {
   CalendarIcon,
   Icon,
   InfoIcon,
+  PendingIcon,
   NextIcon,
   PrevIcon,
   RecurringIcon,
@@ -336,33 +337,39 @@ export const SubscriptionsView = ({
       </div>
 
       {stopped.length > 0 && (
-        <Collapsible
-          open={stoppedOpen}
-          onOpenChange={setStoppedOpen}
-          className="mt-8 border-t pt-4"
-        >
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="-ml-2">
-              <Caret open={stoppedOpen} />
-              Stopped ({stopped.length})
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <p className="mt-1 mb-2 text-xs text-muted-foreground">
-              No charge came on the expected date. A new charge makes one active
-              again.
-            </p>
-            <ul>
-              {stopped.map((item) => (
-                <ItemRow
-                  key={item.name}
-                  item={item}
-                  today={today}
-                  onOpen={openItem}
-                />
-              ))}
-            </ul>
-          </CollapsibleContent>
+        <Collapsible open={stoppedOpen} onOpenChange={setStoppedOpen}>
+          <Panel
+            className="mt-8"
+            icon={PendingIcon}
+            title={
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="link"
+                  className="h-auto gap-1.5 p-0 text-sm font-medium text-foreground hover:no-underline"
+                >
+                  Stopped
+                  <span className="text-muted-foreground">
+                    {stopped.length}
+                  </span>
+                  <Caret open={stoppedOpen} />
+                </Button>
+              </CollapsibleTrigger>
+            }
+            description="No charge came on the expected date. A new charge makes it active again."
+          >
+            <CollapsibleContent>
+              <ul>
+                {stopped.map((item) => (
+                  <ItemRow
+                    key={item.name}
+                    item={item}
+                    today={today}
+                    onOpen={openItem}
+                  />
+                ))}
+              </ul>
+            </CollapsibleContent>
+          </Panel>
         </Collapsible>
       )}
 
