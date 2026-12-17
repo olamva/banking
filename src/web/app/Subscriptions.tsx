@@ -38,6 +38,7 @@ import {
 } from "./ui/collapsible.tsx";
 
 const UPCOMING_DAYS = 30;
+const SOON_DAYS = 7;
 const STALE_DAYS = 3;
 const CHANGE_DAYS = 90;
 const RENEWALS = new Set<Cadence>([
@@ -142,6 +143,19 @@ export const SubscriptionsView = ({
   const changes = active.filter(
     (i) => i.change && i.change.date >= addDays(asOf, -CHANGE_DAYS),
   );
+  const cut = addDays(today, SOON_DAYS);
+  const upcoming: [string, Due[], string][] = [
+    [
+      `Coming up in ${SOON_DAYS} days`,
+      [...late, ...soon.filter((d) => d.date <= cut)],
+      `Nothing in the next ${SOON_DAYS} days.`,
+    ],
+    [
+      "Later",
+      soon.filter((d) => d.date > cut),
+      `Nothing more in the next ${UPCOMING_DAYS} days.`,
+    ],
+  ];
   const renewals = soon.filter((d) => RENEWALS.has(d.item.cadence));
   const entries = monthEntries(items, month, asOf);
   const paid = sum(entries.filter((e) => e.state === "paid"));
@@ -270,13 +284,25 @@ export const SubscriptionsView = ({
           }
         >
           {mode === "upcoming" ? (
-            <MonthList
-              entries={[...late, ...soon]}
-              today={today}
-              empty={`No charges in the next ${UPCOMING_DAYS} days.`}
-              relative
-              onOpen={openItem}
-            />
+            <div className="space-y-6">
+              {upcoming.map(([title, list, empty]) => (
+                <section key={title}>
+                  <h3 className="mb-2 flex justify-between gap-3 text-sm font-medium">
+                    <span>{title}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {fmtNOK(sum(list))}
+                    </span>
+                  </h3>
+                  <MonthList
+                    entries={list}
+                    today={today}
+                    empty={empty}
+                    relative
+                    onOpen={openItem}
+                  />
+                </section>
+              ))}
+            </div>
           ) : (
             <div className="@container">
               <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2">

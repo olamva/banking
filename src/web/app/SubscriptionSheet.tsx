@@ -2,7 +2,7 @@ import type { Recurring } from "../../core/recurring.ts";
 import type { Categorized } from "../../core/types.ts";
 import { categoryLabel, fmtDate, fmtNOK, fmtShortDate } from "./format.ts";
 import { ExcludeIcon, Icon, TransactionsIcon } from "./icons.ts";
-import { ItemBadges, approx, cadenceText } from "./SubscriptionParts.tsx";
+import { ItemBadges, Logo, approx, cadenceText } from "./SubscriptionParts.tsx";
 import { Button } from "./ui/button.tsx";
 import {
   Sheet,
@@ -52,6 +52,7 @@ export const Detail = ({
         <SheetHeader className="gap-3 border-b pr-12">
           <div className="min-w-0">
             <SheetTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold wrap-break-word">
+              <Logo name={item.name} />
               {item.name}
               <ItemBadges item={item} />
             </SheetTitle>

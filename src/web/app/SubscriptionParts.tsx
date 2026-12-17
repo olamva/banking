@@ -1,6 +1,7 @@
 import type { Cadence, Recurring } from "../../core/recurring.ts";
-import { categoryColor, fmtNOK, fmtShortDate } from "./format.ts";
+import { fmtNOK, fmtShortDate } from "./format.ts";
 import { Badge } from "./ui/badge.tsx";
+import { Avatar, AvatarFallback } from "./ui/avatar.tsx";
 import { Button } from "./ui/button.tsx";
 import { cn } from "./ui/utils.ts";
 
@@ -20,6 +21,13 @@ const MONTH = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "UTC",
 });
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const dayMonth = (date: string) =>
+  DAY_MONTH.format(new Date(`${date}T00:00:00Z`));
 const monthName = (date: string) => MONTH.format(new Date(`${date}T00:00:00Z`));
 const LIST = new Intl.ListFormat("en-GB");
 
@@ -57,21 +65,35 @@ export const metaText = (item: Recurring, today: string) => {
   if (!item.next) return `${cadence}, last ${fmtShortDate(item.last)}`;
   return item.next < today
     ? `${cadence}, expected ${fmtShortDate(item.next)}`
-    : `${cadence}, ${whenText(item.next, today)}`;
+    : `${cadence}, ${dayMonth(item.next)}, ${whenText(item.next, today)}`;
 };
 
-export const DateChip = ({ date, late }: { date: string; late: boolean }) => (
-  <span
-    className={cn(
-      "flex w-10 shrink-0 flex-col items-center rounded-md border py-0.5 leading-tight",
-      late && "border-bad/40 text-bad",
-    )}
-  >
-    <span className="text-[10px] uppercase opacity-70">{monthName(date)}</span>
-    <span className="text-sm font-semibold tabular-nums">
-      {Number(date.slice(8))}
-    </span>
-  </span>
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w) && !/^ASA?$/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || name.slice(0, 1).toUpperCase();
+
+const hueOf = (name: string) =>
+  [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+export const Logo = ({
+  name,
+  className,
+}: {
+  name: string;
+  className?: string;
+}) => (
+  <Avatar aria-hidden className={cn("size-9", className)}>
+    <AvatarFallback
+      className="text-xs font-semibold text-white"
+      style={{ background: `oklch(0.58 0.12 ${hueOf(name)})` }}
+    >
+      {initials(name)}
+    </AvatarFallback>
+  </Avatar>
 );
 
 export const ItemBadges = ({ item }: { item: Recurring }) => (
@@ -94,14 +116,6 @@ export const ItemBadges = ({ item }: { item: Recurring }) => (
   </>
 );
 
-export const Dot = ({ category }: { category: string }) => (
-  <span
-    aria-hidden
-    className="size-2.5 shrink-0 rounded-full"
-    style={{ background: categoryColor(category) }}
-  />
-);
-
 export const ROW =
   "-mx-2 h-auto w-[calc(100%+1rem)] justify-start gap-3 rounded-md px-2 py-2.5 text-left font-normal whitespace-normal";
 
@@ -114,13 +128,7 @@ export interface RowProps {
 export const ItemRow = ({ item, today, onOpen }: RowProps) => (
   <li>
     <Button variant="ghost" onClick={() => onOpen(item)} className={ROW}>
-      {item.active && item.next ? (
-        <DateChip date={item.next} late={item.late} />
-      ) : (
-        <span className="flex w-10 shrink-0 justify-center">
-          <Dot category={item.category} />
-        </span>
-      )}
+      <Logo name={item.name} className={cn(!item.active && "opacity-50")} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="min-w-0 truncate font-medium">{item.name}</span>

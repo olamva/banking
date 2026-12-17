@@ -6,7 +6,7 @@ import {
 } from "../../core/recurring.ts";
 import { Empty } from "./Cards.tsx";
 import { fmtDay, fmtNOK } from "./format.ts";
-import { Dot, ROW, sum, whenText } from "./SubscriptionParts.tsx";
+import { Logo, ROW, sum, whenText } from "./SubscriptionParts.tsx";
 import { Button } from "./ui/button.tsx";
 import { cn } from "./ui/utils.ts";
 
@@ -125,7 +125,10 @@ export const MonthList = ({
                   onClick={() => onOpen(e.item)}
                   className={cn(ROW, "py-1.5 text-[13px]")}
                 >
-                  <Dot category={e.item.category} />
+                  <Logo
+                    name={e.item.name}
+                    className="size-6 [&_span]:text-[10px]"
+                  />
                   <span className="min-w-0 flex-1 truncate">{e.item.name}</span>
                   <span className={cn("shrink-0 text-xs", STATE_TONE[e.state])}>
                     {STATE_LABEL[e.state]}
