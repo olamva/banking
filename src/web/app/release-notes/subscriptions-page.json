@@ -14,8 +14,8 @@
       "kind": "new"
     },
     {
-      "title": "Price changes and stopped plans",
-      "detail": "A note shows a new price or a renewal soon. A plan that misses its charge moves to Stopped.",
+      "title": "A Recurring filter",
+      "detail": "Show only subscriptions or only bills on any page. This page replaces the Overview list.",
       "area": "app",
       "kind": "new"
     }

@@ -17,7 +17,6 @@ import {
   dailySeries,
   monthStats,
   monthlySeries,
-  subscriptionGroupsIn,
   totals,
   withGaps,
   yearStats,
@@ -253,7 +252,6 @@ export const Dashboard = ({
 
       <Breakdowns
         stats={stats}
-        groups={subscriptionGroupsIn(p, shown)}
         onFilters={onFilters}
         single={single}
         grid={p.kind === "all" ? CARD_GRID_3 : CARD_GRID}

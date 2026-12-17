@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { visibleDeltas, type SubscriptionGroup } from "../../core/stats.ts";
+import { visibleDeltas } from "../../core/stats.ts";
 import { Panel } from "./Cards.tsx";
 import { DivergingBars, HorizontalBars } from "./Charts.tsx";
 import { categoryLabel, subcategoryLabel } from "./format.ts";
@@ -11,14 +11,12 @@ import {
 } from "./icons.ts";
 import { pick, type SetFilters } from "./pick.ts";
 import type { Stats } from "./Totals.tsx";
-import { SubscriptionsCard } from "./Transactions.tsx";
 
 const slugsByLabel = (slugs: string[]) =>
   new Map(slugs.map((s) => [categoryLabel(s), s]));
 
 interface BreakdownsProps {
   stats: Stats;
-  groups: SubscriptionGroup[];
   onFilters: SetFilters;
   single: boolean;
   grid: string;
@@ -28,7 +26,6 @@ interface BreakdownsProps {
 
 export const Breakdowns = ({
   stats,
-  groups,
   onFilters,
   single,
   grid,
@@ -135,16 +132,6 @@ export const Breakdowns = ({
           </Fragment>
         ))}
       </div>
-
-      {groups.length > 0 && (
-        <div className="mt-8">
-          <SubscriptionsCard
-            groups={groups}
-            onMerchant={onMerchant}
-            onCategory={pick(onFilters, "categories")}
-          />
-        </div>
-      )}
     </>
   );
 };

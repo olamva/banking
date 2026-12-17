@@ -3,9 +3,8 @@ import type { BulkFile } from "../../core/bulkRules.ts";
 import { BulkCheckbox, BulkSelectAll, BulkToolbar } from "./BulkToolbar.tsx";
 import type { RuleFile, RuleMap } from "../../core/ruleFiles.ts";
 import { merchantOf, subcategoryOf, type Axis } from "../../core/select.ts";
-import type { SubscriptionGroup } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
-import { Empty, Panel } from "./Cards.tsx";
+import { Empty } from "./Cards.tsx";
 import { AMOUNT_SIZE, DataTable, type Column } from "./DataTable.tsx";
 import { PickCell } from "./PickCell.tsx";
 import {
@@ -16,7 +15,7 @@ import {
   rowLabel,
   shortDateSizes,
 } from "./format.ts";
-import { CardIcon, Icon, ReceiptIcon, RecurringIcon } from "./icons.ts";
+import { CardIcon, Icon, ReceiptIcon } from "./icons.ts";
 import type { ItemAction } from "./ReceiptLines.tsx";
 import { TxnDialog } from "./TxnDialog.tsx";
 import { GroupBySelect, TXN_GROUPS, useBranches } from "./TxnGroups.tsx";
@@ -104,105 +103,6 @@ const TXN_SORTS = {
   account: (a: Categorized, b: Categorized) =>
     a.account.localeCompare(b.account),
   amount: (a: Categorized, b: Categorized) => a.amount - b.amount,
-};
-
-const GROUP_SORTS = {
-  name: (a: SubscriptionGroup, b: SubscriptionGroup) =>
-    a.name.localeCompare(b.name),
-  category: (a: SubscriptionGroup, b: SubscriptionGroup) =>
-    categoryLabel(a.category).localeCompare(categoryLabel(b.category)),
-  count: (a: SubscriptionGroup, b: SubscriptionGroup) => a.count - b.count,
-  latest: (a: SubscriptionGroup, b: SubscriptionGroup) => a.latest - b.latest,
-  total: (a: SubscriptionGroup, b: SubscriptionGroup) => a.total - b.total,
-  last: (a: SubscriptionGroup, b: SubscriptionGroup) =>
-    a.last.localeCompare(b.last),
-};
-
-interface SubscriptionsCardProps {
-  groups: SubscriptionGroup[];
-  onMerchant: (merchant: string, meta: boolean) => void;
-  onCategory: (category: string, meta: boolean) => void;
-}
-
-export const SubscriptionsCard = ({
-  groups,
-  onMerchant,
-  onCategory,
-}: SubscriptionsCardProps) => {
-  const { sorted, head } = useSort(groups, GROUP_SORTS, useState("-total"), [
-    "name",
-    "category",
-  ]);
-  const categorySizes = useMemo(
-    () => [...new Set(groups.map((g) => categoryLabel(g.category)))],
-    [groups],
-  );
-  const lastSizes = useMemo(
-    () => shortDateSizes(groups.map((g) => g.last)),
-    [groups],
-  );
-  const countSizes = useMemo(
-    () => [String(Math.max(...groups.map((g) => g.count)))],
-    [groups],
-  );
-
-  if (groups.length === 0) return null;
-
-  return (
-    <Panel
-      title="Subscriptions & recurring"
-      description={`${groups.length} found in this period`}
-      icon={RecurringIcon}
-    >
-      <DataTable
-        list
-        columns={[
-          head("Subscription", "name", { phone: "title" }),
-          head("Category", "category", {
-            min: true,
-            sizer: categorySizes,
-            phone: "meta",
-          }),
-          head("Charges", "count", {
-            num: true,
-            min: true,
-            sizer: countSizes,
-            phone: "labeled",
-          }),
-          head("Per month", "latest", {
-            num: true,
-            min: true,
-            sizer: AMOUNT_SIZE,
-            phone: "end",
-          }),
-          head("Total", "total", {
-            num: true,
-            min: true,
-            sizer: AMOUNT_SIZE,
-            phone: "labeled",
-          }),
-          head("Last", "last", {
-            min: true,
-            sizer: lastSizes,
-            phone: "labeled",
-          }),
-        ]}
-        rows={sorted.map((g) => [
-          <PickCell label={g.name} onPick={onMerchant} />,
-          <PickCell
-            label={categoryLabel(g.category)}
-            value={g.category}
-            color={categoryColor(g.category)}
-            onPick={onCategory}
-          />,
-          g.count,
-          fmtNOK(g.latest),
-          fmtNOK(g.total),
-          fmtShortDate(g.last),
-        ])}
-      />
-    </Panel>
-  );
 };
 
 interface TransactionsCardProps {

@@ -5,7 +5,9 @@ import {
   monthEntries,
   nextOn,
   recurring,
+  withRecurring,
 } from "../../src/core/recurring.ts";
+import { matchesFilters, NO_FILTERS } from "../../src/core/select.ts";
 import type { Categorized } from "../../src/core/types.ts";
 
 let id = 0;
@@ -100,6 +102,35 @@ test("fixed costs are bills and media are subscriptions", () => {
     [
       ["Telenor", "bill"],
       ["Netflix", "subscription"],
+    ],
+  );
+});
+
+test("the bills filter keeps every row of a bill payee, refunds too", () => {
+  const rows = withRecurring([
+    ...monthly([129, 129, 129]),
+    ...monthly([249, 249, 249]).map((t) => ({
+      ...t,
+      counterparty: "Telenor",
+      category: "faste_utgifter",
+    })),
+    txn("2026-03-10", 249, {
+      counterparty: "Telenor",
+      category: "faste_utgifter",
+      isSubscription: false,
+    }),
+    txn("2026-03-11", -80, { counterparty: "Kiwi", isSubscription: false }),
+  ]);
+  const bills = rows.filter((t) =>
+    matchesFilters(t, { ...NO_FILTERS, recurring: ["bill"] }),
+  );
+  assert.deepEqual(
+    bills.map((t) => [t.date, t.amount]),
+    [
+      ["2026-01-05", -249],
+      ["2026-02-05", -249],
+      ["2026-03-05", -249],
+      ["2026-03-10", 249],
     ],
   );
 });

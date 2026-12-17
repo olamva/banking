@@ -12,7 +12,7 @@ import {
   type Kind,
   type Recurring,
 } from "../../core/recurring.ts";
-import { todayOslo } from "../../core/select.ts";
+import { matchesFilters, todayOslo, type Filters } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Caret, Empty, Note, Panel, StatTile } from "./Cards.tsx";
 import { ChoiceToggle } from "./ChoiceToggle.tsx";
@@ -72,38 +72,54 @@ const KIND_LABEL: Record<Kind, string> = {
   bill: "Bills",
 };
 
+const NO_ITEMS = { items: [], itemsOut: [], kinds: [], kindsOut: [] };
+const forRecurring = (f: Filters): Filters => ({
+  ...f,
+  ...NO_ITEMS,
+  withReceipt: false,
+  or: f.or.map((g) => ({ ...g, ...NO_ITEMS })),
+});
+
 const monthly = (list: Recurring[]) =>
   sum(list.map((i) => ({ amount: i.monthly })));
 
 interface SubscriptionsViewProps {
   txns: Categorized[];
+  filters: Filters;
   onTransactions: (name: string) => void;
   onNot: (txn: Categorized) => void;
 }
 
 export const SubscriptionsView = ({
   txns,
+  filters,
   onTransactions,
   onNot,
 }: SubscriptionsViewProps) => {
   const today = todayOslo();
-  const items = useMemo(
+  const found = useMemo(
     () => recurring(txns).map((i) => ({ ...i, next: nextOn(i, today) })),
     [txns, today],
   );
+  const items = useMemo(() => {
+    const f = forRecurring(filters);
+    return found.filter((i) => matchesFilters(i.latest, f));
+  }, [found, filters]);
   const [mode, setMode] = useState<Mode>("upcoming");
   const [month, setMonth] = useState(monthOf(today));
   const [order, setOrder] = useState<Order>("next");
   const [open, setOpen] = useState<string | null>(null);
   const [stoppedOpen, setStoppedOpen] = useState(false);
 
-  if (items.length === 0)
+  if (found.length === 0)
     return (
       <Empty>
         No subscriptions yet. Mark a transaction as a subscription to track it
         here.
       </Empty>
     );
+  if (items.length === 0)
+    return <Empty>No subscriptions or bills match the filters.</Empty>;
 
   const active = items.filter((i) => i.active).sort(ORDERS[order]);
   const stopped = items
@@ -155,14 +171,15 @@ export const SubscriptionsView = ({
             .filter(Boolean)
             .join(", ")}
         />
-        {groups.map(([kind, list]) => (
-          <StatTile
-            key={kind}
-            label={KIND_LABEL[kind]}
-            value={fmtNOK(monthly(list))}
-            sub={`per month, ${list.length} active`}
-          />
-        ))}
+        {groups.every(([, list]) => list.length > 0) &&
+          groups.map(([kind, list]) => (
+            <StatTile
+              key={kind}
+              label={KIND_LABEL[kind]}
+              value={fmtNOK(monthly(list))}
+              sub={`per month, ${list.length} active`}
+            />
+          ))}
       </div>
 
       {(changes.length > 0 || renewals.length > 0) && (

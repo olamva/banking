@@ -48,6 +48,9 @@ export const SwitchField = ({
 
 type Options = ReturnType<typeof useFilterOptions>;
 
+const recurringLabel = (k: string) =>
+  k === "bill" ? "Bills" : "Subscriptions";
+
 export const axisSpecs = (o: Options): AxisSpec[] => {
   const subsOf = (category: string) =>
     o.subcategories.filter(
@@ -101,6 +104,14 @@ export const axisSpecs = (o: Options): AxisSpec[] => {
       label: country,
       fullLabel: country,
     },
+    {
+      axis: "recurring",
+      name: "Recurring",
+      plural: "Recurring",
+      options: o.recurring,
+      label: recurringLabel,
+      fullLabel: recurringLabel,
+    },
   ];
   return specs.map((s) => ({ ...s, uses: o.uses[s.axis], total: o.total }));
 };
@@ -114,6 +125,7 @@ interface FilterButtonProps {
   matching: number;
   count: number;
   deposit: boolean;
+  toggles: boolean;
   group: number;
   groups: string[];
   onGroup: (group: number) => void;
@@ -223,6 +235,7 @@ export const FilterButton = ({
   matching,
   count,
   deposit,
+  toggles,
   group,
   groups,
   onGroup,
@@ -271,6 +284,7 @@ export const FilterButton = ({
             matching={matching}
             active={count > 0}
             deposit={deposit}
+            toggles={toggles}
           />
         )}
       </PopoverContent>

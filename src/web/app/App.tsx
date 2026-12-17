@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { bulkFilters, type BulkFile } from "../../core/bulkRules.ts";
 import { withItems } from "../../core/items.ts";
+import { withRecurring } from "../../core/recurring.ts";
 import type { RuleFile } from "../../core/ruleFiles.ts";
 import {
   accountShown,
@@ -25,6 +26,7 @@ import {
   period,
   pruneGroups,
   withGroupAt,
+  type Axis,
   type Filters,
 } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
@@ -73,6 +75,21 @@ import { TooltipProvider } from "./ui/tooltip.tsx";
 import { GRAINS, readUrl, writeUrl, type Grain } from "./url.ts";
 
 const NO_TXNS: Categorized[] = [];
+
+const NO_AXES = new Set<Axis>();
+const HIDDEN_AXES: Record<View, ReadonlySet<Axis>> = {
+  transactions: NO_AXES,
+  overview: NO_AXES,
+  subscriptions: new Set<Axis>(["items", "kinds"]),
+  settings: NO_AXES,
+};
+
+const SEARCH_HINT: Record<View, string> = {
+  transactions: "Search merchants and items",
+  overview: "Search merchants and items",
+  subscriptions: "Search merchants",
+  settings: "Search merchants and items",
+};
 const NO_BALANCES: Balance[] = [];
 
 const useNoteToast = (note: string | null, bad: boolean) =>
@@ -138,7 +155,7 @@ export const App = () => {
   );
   const kindRules = mapRules(saved, "item-categories");
   const txns = useMemo(
-    () => withItems(loaded, names, kindRules),
+    () => withRecurring(withItems(loaded, names, kindRules)),
     [loaded, names, kindRules],
   );
   const { rules, pending } = useConflictGuard(saved, txns);
@@ -215,12 +232,14 @@ export const App = () => {
     () => txns.filter((t) => inRange(t, p.from, p.to)),
     [txns, p],
   );
-  const options = useFilterOptions(inPeriod, filters, names, kindRules);
-  const specs = axisSpecs(options);
+  const scoped = view === "subscriptions" ? txns : inPeriod;
+  const options = useFilterOptions(scoped, filters, names, kindRules);
+  const specs = axisSpecs(options).filter(
+    (s) => !HIDDEN_AXES[view].has(s.axis),
+  );
   const matching = useMemo(
-    () =>
-      scope ? inPeriod.filter((t) => matchesFilters(t, filters)).length : 0,
-    [scope, inPeriod, filters],
+    () => (scope ? scoped.filter((t) => matchesFilters(t, filters)).length : 0),
+    [scope, scoped, filters],
   );
 
   const views: Record<View, () => ReactNode> = {
@@ -253,6 +272,7 @@ export const App = () => {
     subscriptions: () => (
       <SubscriptionsView
         txns={txns}
+        filters={filters}
         onTransactions={(name) => {
           setFilters((f) => ({ ...clearFilters(f), merchants: [name] }));
           setChosen("all");
@@ -325,21 +345,23 @@ export const App = () => {
             controls={
               view === "settings" ? (
                 <RuleSearch file={ruleFile} find={find} onFind={setFind} />
-              ) : view === "subscriptions" ? null : (
+              ) : (
                 <>
-                  <PeriodPicker
-                    months={months}
-                    years={years}
-                    period={active}
-                    kind={p.kind}
-                    from={p.from}
-                    to={p.to}
-                    earliest={record.from}
-                    latest={record.to}
-                    onPeriod={setChosen}
-                    onStep={step}
-                    canStep={(by) => nextStep(by) !== undefined}
-                  />
+                  {view !== "subscriptions" && (
+                    <PeriodPicker
+                      months={months}
+                      years={years}
+                      period={active}
+                      kind={p.kind}
+                      from={p.from}
+                      to={p.to}
+                      earliest={record.from}
+                      latest={record.to}
+                      onPeriod={setChosen}
+                      onStep={step}
+                      canStep={(by) => nextStep(by) !== undefined}
+                    />
+                  )}
                   <FilterButton
                     specs={specs}
                     filters={groupAt(filters, editing)}
@@ -351,6 +373,7 @@ export const App = () => {
                     matching={matching}
                     count={activeCount(specs, filters)}
                     deposit={view === "overview"}
+                    toggles={view !== "subscriptions"}
                     group={editing}
                     groups={groupLabels(specs, filters, editing)}
                     onGroup={setEditing}
@@ -359,17 +382,17 @@ export const App = () => {
                     hotkey
                     value={filters.search}
                     onChange={(search) => setFilters((f) => ({ ...f, search }))}
-                    placeholder="Search merchants and items"
+                    placeholder={SEARCH_HINT[view]}
                     className="max-sm:order-last max-sm:basis-full sm:w-64 lg:w-80"
                   />
                 </>
               )
             }
           >
-            {view !== "settings" && view !== "subscriptions" && (
+            {view !== "settings" && (
               <FilterChips
                 specs={specs}
-                rows={inPeriod}
+                rows={scoped}
                 filters={filters}
                 onFilters={setFilters}
                 onEdit={(group, next) => {

@@ -125,6 +125,7 @@ export const useFilterOptions = (
       kinds: kindUses,
       accounts: tally((t) => [t.account]),
       countries: tally((t) => [countryOf(t)]),
+      recurring: tally((t) => (t.recurring ? [t.recurring] : [])),
     };
   }, [inPeriod, bought, kindUses]);
   const people = useMemo(() => personMerchants(inPeriod), [inPeriod]);
@@ -146,6 +147,7 @@ export const useFilterOptions = (
     people,
     accounts,
     countries,
+    recurring: ["subscription", "bill"],
     uses,
     total: inPeriod.length,
   };

@@ -30,7 +30,7 @@ const RHYTHMS: Rhythm[] = [
   { cadence: "yearly", days: 365.25, months: 12, min: 340, max: 390 },
 ];
 
-export type Kind = "subscription" | "bill";
+export type Kind = NonNullable<Categorized["recurring"]>;
 const BILLS = new Set(["faste_utgifter", "forsikring", "sparing"]);
 
 const IRREGULAR_ACTIVE_DAYS = 60;
@@ -248,6 +248,14 @@ function* datesOf(item: Recurring) {
   const r = RHYTHMS.find((r) => r.cadence === cadence);
   if (!r) return;
   for (let n = 1; ; n++) yield* item.anchors.map((a) => step(r, a, n));
+}
+
+export function withRecurring(txns: Categorized[]): Categorized[] {
+  const kinds = new Map(recurring(txns).map((i) => [i.name, i.kind]));
+  return txns.map((t) => {
+    const kind = kinds.get(merchantOf(t));
+    return kind ? { ...t, recurring: kind } : t;
+  });
 }
 
 const byDate = (a: Due, b: Due) =>
