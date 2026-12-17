@@ -6,7 +6,14 @@ import {
 } from "../../core/recurring.ts";
 import { Empty } from "./Cards.tsx";
 import { fmtDay, fmtNOK } from "./format.ts";
-import { Logo, ROW, sum, whenText } from "./SubscriptionParts.tsx";
+import {
+  dayMonth,
+  Logo,
+  ROW,
+  sum,
+  upper,
+  whenText,
+} from "./SubscriptionParts.tsx";
 import { Button } from "./ui/button.tsx";
 import { cn } from "./ui/utils.ts";
 
@@ -16,13 +23,13 @@ const NOK = new Intl.NumberFormat("nb-NO");
 const STATE_LABEL: Record<Due["state"], string> = {
   paid: "Paid",
   due: "",
-  late: "Late",
+  late: "Pending",
 };
 
 const STATE_TONE: Record<Due["state"], string> = {
   paid: "text-muted-foreground",
   due: "",
-  late: "text-bad",
+  late: "text-muted-foreground",
 };
 
 export interface CalendarProps {
@@ -49,11 +56,9 @@ export const Calendar = ({ month, entries, today }: CalendarProps) => {
       {Array.from({ length: days }, (_, i) => {
         const date = `${month}-${String(i + 1).padStart(2, "0")}`;
         const list = byDay.get(date) ?? [];
-        const tone = list.some((e) => e.state === "late")
-          ? "text-bad"
-          : list.every((e) => e.state === "paid")
-            ? "text-muted-foreground"
-            : "text-foreground";
+        const tone = list.every((e) => e.state === "paid")
+          ? "text-muted-foreground"
+          : "text-foreground";
         return (
           <div
             key={date}
@@ -89,17 +94,10 @@ export interface MonthListProps {
   entries: Due[];
   today: string;
   empty: string;
-  relative?: boolean;
   onOpen: (item: Recurring) => void;
 }
 
-export const MonthList = ({
-  entries,
-  today,
-  empty,
-  relative,
-  onOpen,
-}: MonthListProps) =>
+export const MonthList = ({ entries, today, empty, onOpen }: MonthListProps) =>
   entries.length === 0 ? (
     <Empty>{empty}</Empty>
   ) : (
@@ -109,9 +107,7 @@ export const MonthList = ({
           <h3 className="flex justify-between text-xs text-muted-foreground">
             <span>
               {fmtDay(date)}
-              {relative
-                ? `, ${whenText(date, today)}`
-                : date === today && ", today"}
+              {date === today && ", today"}
             </span>
             {list.length > 1 && (
               <span className="tabular-nums">{fmtNOK(sum(list))}</span>
@@ -149,4 +145,47 @@ export const MonthList = ({
         </section>
       ))}
     </div>
+  );
+
+export interface UpcomingListProps {
+  entries: Due[];
+  today: string;
+  empty: string;
+  onOpen: (item: Recurring) => void;
+}
+
+export const UpcomingList = ({
+  entries,
+  today,
+  empty,
+  onOpen,
+}: UpcomingListProps) =>
+  entries.length === 0 ? (
+    <Empty>{empty}</Empty>
+  ) : (
+    <ul>
+      {entries.map((e) => (
+        <li key={`${e.item.name}${e.date}`}>
+          <Button
+            variant="ghost"
+            onClick={() => onOpen(e.item)}
+            className={ROW}
+          >
+            <Logo name={e.item.name} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{e.item.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {e.state === "late"
+                  ? `Expected ${dayMonth(e.date)}`
+                  : upper(whenText(e.date, today))}
+              </span>
+            </span>
+            <span className="shrink-0 font-medium tabular-nums">
+              {e.item.variable && "≈ "}
+              {fmtNOK(e.amount)}
+            </span>
+          </Button>
+        </li>
+      ))}
+    </ul>
   );

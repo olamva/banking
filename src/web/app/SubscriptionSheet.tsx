@@ -76,8 +76,9 @@ export const Detail = ({
             </p>
           )}
           {item.late && (
-            <p className="text-xs text-bad">
-              The bank shows no charge on the expected date yet.
+            <p className="text-xs text-muted-foreground">
+              The bank shows no charge on the expected date yet. A payment often
+              arrives a few days late after a weekend or a holiday.
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -95,7 +96,7 @@ export const Detail = ({
               onClick={() => onNot(item.latest)}
             >
               <Icon icon={ExcludeIcon} size={14} />
-              Not a subscription
+              Not recurring
             </Button>
           </div>
         </SheetHeader>

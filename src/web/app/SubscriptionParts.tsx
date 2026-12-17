@@ -1,7 +1,8 @@
+import { createContext, useContext } from "react";
 import type { Cadence, Recurring } from "../../core/recurring.ts";
 import { fmtNOK, fmtShortDate } from "./format.ts";
 import { Badge } from "./ui/badge.tsx";
-import { Avatar, AvatarFallback } from "./ui/avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar.tsx";
 import { Button } from "./ui/button.tsx";
 import { cn } from "./ui/utils.ts";
 
@@ -26,7 +27,7 @@ const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "UTC",
 });
-const dayMonth = (date: string) =>
+export const dayMonth = (date: string) =>
   DAY_MONTH.format(new Date(`${date}T00:00:00Z`));
 const monthName = (date: string) => MONTH.format(new Date(`${date}T00:00:00Z`));
 const LIST = new Intl.ListFormat("en-GB");
@@ -53,19 +54,34 @@ export const whenText = (date: string, today: string) => {
 export const approx = (item: Recurring) =>
   `${item.variable ? "≈ " : ""}${fmtNOK(item.amount)}`;
 
-export const sideCost = (item: Recurring) =>
-  item.cadence === "monthly"
-    ? `${fmtNOK(item.monthly * 12)} / year`
-    : `${fmtNOK(item.monthly)} / month`;
+export const upper = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+
+const CHANGE_DAYS = 90;
+export const recentChange = (item: Recurring, today: string) =>
+  item.active &&
+  item.change &&
+  daysUntil(item.change.date, today) >= -CHANGE_DAYS
+    ? item.change
+    : null;
+
+const SideCost = ({ item, today }: { item: Recurring; today: string }) => {
+  const change = recentChange(item, today);
+  if (!item.active) return <>{fmtNOK(item.paid)} in all</>;
+  if (change)
+    return (
+      <span className={change.to > change.from ? "text-bad" : "text-good"}>
+        was {fmtNOK(change.from)}
+      </span>
+    );
+  return <>{fmtNOK(item.monthly * 12)} / year</>;
+};
 
 export const metaText = (item: Recurring, today: string) => {
   const cadence = cadenceText(item);
   if (!item.active)
     return `${cadence}, last charged ${fmtShortDate(item.last)}`;
   if (!item.next) return `${cadence}, last ${fmtShortDate(item.last)}`;
-  return item.next < today
-    ? `${cadence}, expected ${fmtShortDate(item.next)}`
-    : `${cadence}, ${dayMonth(item.next)}, ${whenText(item.next, today)}`;
+  return `${cadence}, ${item.late ? "expected" : "next"} ${dayMonth(item.next)}`;
 };
 
 const initials = (name: string) =>
@@ -79,42 +95,36 @@ const initials = (name: string) =>
 const hueOf = (name: string) =>
   [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
+export const LogoSites = createContext<Record<string, string>>({});
+
 export const Logo = ({
   name,
   className,
 }: {
   name: string;
   className?: string;
-}) => (
-  <Avatar aria-hidden className={cn("size-9", className)}>
-    <AvatarFallback
-      className="text-xs font-semibold text-white"
-      style={{ background: `oklch(0.58 0.12 ${hueOf(name)})` }}
-    >
-      {initials(name)}
-    </AvatarFallback>
-  </Avatar>
-);
-
-export const ItemBadges = ({ item }: { item: Recurring }) => (
-  <>
-    {item.active && item.fresh && <Badge variant="secondary">New</Badge>}
-    {item.active && item.change && (
-      <Badge
-        variant="outline"
-        className={item.change.to > item.change.from ? "text-bad" : "text-good"}
+}) => {
+  const site = useContext(LogoSites)[name];
+  return (
+    <Avatar aria-hidden className={cn("size-9", className)}>
+      {site && (
+        <AvatarImage
+          src={`/api/logo?site=${encodeURIComponent(site)}`}
+          className="bg-white object-contain p-1"
+        />
+      )}
+      <AvatarFallback
+        className="text-xs font-semibold text-white"
+        style={{ background: `oklch(0.58 0.12 ${hueOf(name)})` }}
       >
-        Price {item.change.to > item.change.from ? "up" : "down"}
-      </Badge>
-    )}
-    {item.active && item.variable && <Badge variant="outline">Varies</Badge>}
-    {item.late && (
-      <Badge variant="outline" className="text-bad">
-        Late
-      </Badge>
-    )}
-  </>
-);
+        {initials(name)}
+      </AvatarFallback>
+    </Avatar>
+  );
+};
+
+export const ItemBadges = ({ item }: { item: Recurring }) =>
+  item.active && item.fresh && <Badge variant="secondary">New</Badge>;
 
 export const ROW =
   "-mx-2 h-auto w-[calc(100%+1rem)] justify-start gap-3 rounded-md px-2 py-2.5 text-left font-normal whitespace-normal";
@@ -141,7 +151,7 @@ export const ItemRow = ({ item, today, onOpen }: RowProps) => (
       <span className="shrink-0 text-right tabular-nums">
         <span className="block font-medium">{approx(item)}</span>
         <span className="block text-xs text-muted-foreground">
-          {item.active ? sideCost(item) : `${fmtNOK(item.paid)} in all`}
+          <SideCost item={item} today={today} />
         </span>
       </span>
     </Button>

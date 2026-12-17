@@ -26,8 +26,8 @@ import {
   RecurringIcon,
   WarningIcon,
 } from "./icons.ts";
-import { Calendar, MonthList } from "./SubscriptionCalendar.tsx";
-import { ItemRow, sum, whenText } from "./SubscriptionParts.tsx";
+import { Calendar, MonthList, UpcomingList } from "./SubscriptionCalendar.tsx";
+import { ItemRow, LogoSites, sum, whenText } from "./SubscriptionParts.tsx";
 import { Detail } from "./SubscriptionSheet.tsx";
 import { Button } from "./ui/button.tsx";
 import { ButtonGroup } from "./ui/button-group.tsx";
@@ -48,18 +48,6 @@ const RENEWALS = new Set<Cadence>([
   "seasonal",
 ]);
 const monthOf = (date: string) => date.slice(0, 7);
-
-type Order = "next" | "cost";
-const ORDER_LABEL: Record<Order, string> = {
-  next: "Next charge",
-  cost: "Cost",
-};
-
-const ORDERS: Record<Order, (a: Recurring, b: Recurring) => number> = {
-  next: (a, b) =>
-    (a.next ?? "9999").localeCompare(b.next ?? "9999") || b.monthly - a.monthly,
-  cost: (a, b) => b.monthly - a.monthly,
-};
 
 type Mode = "upcoming" | "calendar";
 const MODE_LABEL: Record<Mode, string> = {
@@ -86,6 +74,7 @@ const monthly = (list: Recurring[]) =>
 
 interface SubscriptionsViewProps {
   txns: Categorized[];
+  logos: Record<string, string>;
   filters: Filters;
   onTransactions: (name: string) => void;
   onNot: (txn: Categorized) => void;
@@ -93,6 +82,7 @@ interface SubscriptionsViewProps {
 
 export const SubscriptionsView = ({
   txns,
+  logos,
   filters,
   onTransactions,
   onNot,
@@ -108,7 +98,6 @@ export const SubscriptionsView = ({
   }, [found, filters]);
   const [mode, setMode] = useState<Mode>("upcoming");
   const [month, setMonth] = useState(monthOf(today));
-  const [order, setOrder] = useState<Order>("next");
   const [open, setOpen] = useState<string | null>(null);
   const [stoppedOpen, setStoppedOpen] = useState(false);
 
@@ -122,7 +111,9 @@ export const SubscriptionsView = ({
   if (items.length === 0)
     return <Empty>No subscriptions or bills match the filters.</Empty>;
 
-  const active = items.filter((i) => i.active).sort(ORDERS[order]);
+  const active = items
+    .filter((i) => i.active)
+    .sort((a, b) => b.monthly - a.monthly);
   const stopped = items
     .filter((i) => !i.active)
     .sort((a, b) => b.last.localeCompare(a.last));
@@ -146,7 +137,7 @@ export const SubscriptionsView = ({
   const cut = addDays(today, SOON_DAYS);
   const upcoming: [string, Due[], string][] = [
     [
-      `Coming up in ${SOON_DAYS} days`,
+      `Next ${SOON_DAYS} days`,
       [...late, ...soon.filter((d) => d.date <= cut)],
       `Nothing in the next ${SOON_DAYS} days.`,
     ],
@@ -156,6 +147,7 @@ export const SubscriptionsView = ({
       `Nothing more in the next ${UPCOMING_DAYS} days.`,
     ],
   ];
+  const ahead = [...late, ...soon];
   const renewals = soon.filter((d) => RENEWALS.has(d.item.cadence));
   const entries = monthEntries(items, month, asOf);
   const paid = sum(entries.filter((e) => e.state === "paid"));
@@ -168,7 +160,7 @@ export const SubscriptionsView = ({
   const openItem = (i: Recurring) => setOpen(i.name);
 
   return (
-    <>
+    <LogoSites.Provider value={logos}>
       <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2">
         <StatTile
           label="Per month"
@@ -177,10 +169,10 @@ export const SubscriptionsView = ({
         />
         <StatTile
           label={`Next ${UPCOMING_DAYS} days`}
-          value={fmtNOK(sum(soon))}
+          value={fmtNOK(sum(ahead))}
           sub={[
-            soon.length === 1 ? "1 charge" : `${soon.length} charges`,
-            late.length ? `${late.length} late` : "",
+            ahead.length === 1 ? "1 charge" : `${ahead.length} charges`,
+            late.length ? `${late.length} pending` : "",
           ]
             .filter(Boolean)
             .join(", ")}
@@ -293,11 +285,10 @@ export const SubscriptionsView = ({
                       {fmtNOK(sum(list))}
                     </span>
                   </h3>
-                  <MonthList
+                  <UpcomingList
                     entries={list}
                     today={today}
                     empty={empty}
-                    relative
                     onOpen={openItem}
                   />
                 </section>
@@ -318,19 +309,7 @@ export const SubscriptionsView = ({
           )}
         </Panel>
 
-        <Panel
-          title="Active"
-          icon={RecurringIcon}
-          action={
-            <ChoiceToggle
-              value={order}
-              offered={["next", "cost"]}
-              labels={ORDER_LABEL}
-              name="Sort by"
-              onChange={setOrder}
-            />
-          }
-        >
+        <Panel title="Active" icon={RecurringIcon}>
           <div className="space-y-4">
             {groups.map(
               ([kind, list]) =>
@@ -395,6 +374,6 @@ export const SubscriptionsView = ({
           onNot={onNot}
         />
       )}
-    </>
+    </LogoSites.Provider>
   );
 };

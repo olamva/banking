@@ -16,6 +16,7 @@ export const MAP_FILES = [
   "items",
   "item-categories",
   "prices",
+  "logos",
 ] as const;
 export const LIST_FILES = [
   "family",
@@ -39,6 +40,7 @@ export const FILE_LABEL: Record<RuleFile, string> = {
   items: "Item names",
   "item-categories": "Item categories",
   prices: "Prices",
+  logos: "Logos",
   labels: "Category names",
   family: "Family",
   subscriptions: "Subscriptions",
@@ -62,6 +64,8 @@ export const RULE_NOTE: Record<RuleFile, string> = {
   prices:
     "Pattern and amount to the item it buys. A row with no receipt gets a one-line receipt with this item.",
   labels: "Slug to the name on the page. Write the slug as category/sub.",
+  logos:
+    "Payee name to its website, such as telenor.no, or to an image link. The server fetches the icon from that site once and keeps it.",
   family:
     "A relative, by name or by account number. Money in is from family. Money out is a repayment.",
   subscriptions: "A pattern that makes a subscription certain.",
@@ -83,6 +87,7 @@ export const RULE_GROUPS: [string, RuleFile[]][] = [
       "items",
       "item-categories",
       "prices",
+      "logos",
     ],
   ],
 ];

@@ -272,6 +272,7 @@ export const App = () => {
     subscriptions: () => (
       <SubscriptionsView
         txns={txns}
+        logos={mapRules(saved, "logos")}
         filters={filters}
         onTransactions={(name) => {
           setFilters((f) => ({ ...clearFilters(f), merchants: [name] }));

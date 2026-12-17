@@ -3,7 +3,7 @@
   "highlights": [
     {
       "title": "A Subscriptions page",
-      "detail": "See what you pay each month, split into subscriptions and bills, with the date of each next charge.",
+      "detail": "See subscriptions and bills with logos, the cost per month and the date of each next charge.",
       "area": "app",
       "kind": "new"
     },
