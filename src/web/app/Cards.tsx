@@ -236,6 +236,3 @@ export const StatTile = ({
     )}
   </div>
 );
-
-export const CARD_GRID =
-  "grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-x-10 gap-y-8 [&>*:last-child:nth-child(odd)]:col-span-full";

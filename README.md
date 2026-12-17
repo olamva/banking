@@ -70,13 +70,13 @@ pnpm typecheck
 
 `pnpm dev` runs Vite. The app is `src/web/app/`. `/api/txns`, `/api/refresh` and `/api/rules` are one plugin in `vite.config.ts`. The browser computes everything, because the page imports `src/core/stats.ts` directly. Local work needs no build step.
 
-Six views. _Transactions_ is the start page and shows the rows. _Overview_ shows the tiles and the charts. _Subscriptions_ shows the subscriptions and bills, their next charge dates and a calendar. _Balances_ shows the account balances. _Receipt items_ shows the items on the receipts. The filter panel applies on each page where a filter makes sense, and each page hides the others. _Subscriptions_ takes no period, because it looks forward. _Settings_ edits the rule files, and it takes no period and no filter. A delta compares against one year back. A rolling period, such as the last 30 days, compares against the same number of days before it.
+Three views. _Transactions_ is the start page and shows the rows. _Overview_ shows the tiles, the charts and the receipt items behind them. The period picker, the filter panel and the search box choose what both show. _Rules_ edits the category files, and it takes no period and no filter. A delta compares against one year back. A rolling period, such as the last 30 days, compares against the same number of days before it.
 
-Categories, merchants, accounts, countries and recurring each filter as two lists. _Recurring_ keeps the rows of subscription payees or bill payees. In a picker, a click cycles: include, then exclude, then off. A meta-click jumps to exclude. An exclusion wins. None means all.
+Categories, merchants, accounts and countries each filter as two lists. In a picker, a click cycles: include, then exclude, then off. A meta-click jumps to exclude. An exclusion wins. None means all.
 
-_Balances_ shows each account's balance on a date and a line per account over the period. Only the account filter changes it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
+_Balances_ under the main chart of _Overview_ shows each account's balance on a date and a line per account over the period. The filters do not change it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
 
-_Subscriptions_ finds a rhythm in each payee that the bank or `rules/subscriptions.json` flags. It accepts a fixed interval, the same months each year, or an uneven gap around a fixed interval. A plan that misses its charge moves to _Stopped_.
+The page lists subscriptions per subscription, not per charge. _Per month_ shows the last payment, not the average.
 
 Every rule save writes a snapshot to `rules/.history/`. _Undo the last change_ steps back one edit, and the version list restores any older state. Nothing leaves the history. The site edits its own copy, so `pnpm rules:push` stops when the site holds an edit that this machine does not, and it names `pnpm rules:pull`. The pull takes each file that only the site changed and stops only for a file that both sides changed.
 

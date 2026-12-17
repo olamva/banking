@@ -4,7 +4,7 @@ import type { Period } from "../../core/select.ts";
 import { eachDay, monthsBetween } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
 import type { Bucket } from "./axis.ts";
-import { Empty, Panel } from "./Cards.tsx";
+import { Panel } from "./Cards.tsx";
 import { fmtDate, fmtNOKExact } from "./format.ts";
 import { AccountIcon } from "./icons.ts";
 import { SpendLines } from "./SpendLines.tsx";
@@ -34,8 +34,7 @@ interface BalancesProps {
 export const Balances = ({ txns, anchors, period: p }: BalancesProps) => {
   const books = useMemo(() => ledgers(txns, anchors), [txns, anchors]);
   const [picked, setPicked] = useState<string | null>(null);
-  if (!anchors.length)
-    return <Empty>No balances yet. Refresh to fetch them.</Empty>;
+  if (!anchors.length) return null;
 
   const dates = [...txns.map((t) => t.date), ...anchors.map((a) => a.date)];
   const first = dates.reduce((a, b) => (b < a ? b : a));
@@ -64,7 +63,7 @@ export const Balances = ({ txns, anchors, period: p }: BalancesProps) => {
 
   return (
     <Panel
-      title="Accounts"
+      title="Balances"
       icon={AccountIcon}
       className="mb-8"
       action={
