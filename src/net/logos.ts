@@ -64,7 +64,12 @@ async function candidates(site: string): Promise<string[]> {
   return iconLinks(res?.ok ? await res.text() : "", res?.url || home);
 }
 
+const DATA_URI = /^data:(image\/[\w.+-]+);base64,([\w+/=]+)$/;
+
 async function fetchLogo(site: string): Promise<Logo | null> {
+  const inline = DATA_URI.exec(site);
+  if (inline)
+    return { type: inline[1]!, body: Buffer.from(inline[2]!, "base64") };
   const urls = /^https?:\/\//i.test(site) ? [site] : await candidates(site);
   for (const url of urls) {
     const found = await image(url);

@@ -16,16 +16,16 @@ const NO_LOGO: Picture = {
   body: "No logo\n",
 };
 
-// The site arrives in a query string. Only a value from logos.json may reach
-// fetch, so the page cannot make the server call any other address.
+// The page names a payee, and logos.json gives its site. Only a value from
+// that file reaches fetch, so the page cannot make the server call any other
+// address.
 export function logoRoute(
   path: string,
   params: URLSearchParams,
 ): Promise<Picture> | null {
   if (path !== "/api/logo") return null;
-  const site = params.get("site") ?? "";
-  if (!Object.values(load("logos") as RuleMap).includes(site))
-    return Promise.resolve(NO_LOGO);
+  const site = (load("logos") as RuleMap)[params.get("name") ?? ""];
+  if (!site) return Promise.resolve(NO_LOGO);
   return logo(site).then((found) =>
     found ? { status: 200, type: found.type, body: found.body } : NO_LOGO,
   );

@@ -106,11 +106,14 @@ export const Logo = ({
 }) => {
   const site = useContext(LogoSites)[name];
   return (
-    <Avatar aria-hidden className={cn("size-9", className)}>
+    <Avatar
+      aria-hidden
+      className={cn("size-9", site && "ring-1 ring-border", className)}
+    >
       {site && (
         <AvatarImage
-          src={`/api/logo?site=${encodeURIComponent(site)}`}
-          className="bg-white object-contain p-1"
+          src={`/api/logo?name=${encodeURIComponent(name)}`}
+          className="bg-white object-cover"
         />
       )}
       <AvatarFallback
