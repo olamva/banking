@@ -14,8 +14,8 @@
       "kind": "new"
     },
     {
-      "title": "A Recurring filter",
-      "detail": "Show only subscriptions or only bills on any page. This page replaces the Overview list.",
+      "title": "New pages and a Recurring filter",
+      "detail": "Balances and Receipt items get their own pages. Filter any page to subscriptions or bills.",
       "area": "app",
       "kind": "new"
     }

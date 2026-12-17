@@ -19,7 +19,7 @@ import { DataTable, type Column } from "./DataTable.tsx";
 import { HorizontalBars, type BarItem } from "./Charts.tsx";
 import { mapRules, type RulesApi } from "./data.ts";
 import { fmtNOK, fmtNOKExact, fmtPct, fmtShortDate } from "./format.ts";
-import { CategoryIcon, ChangesIcon, Icon, ItemsIcon } from "./icons.ts";
+import { CategoryIcon, ChangesIcon, ItemsIcon } from "./icons.ts";
 import { SwitchField } from "./FilterBar.tsx";
 import {
   fmtGap,
@@ -209,7 +209,7 @@ export const Items = ({
       {i.name}
       {i.sizes.length > 0 && (
         <span className="text-muted-foreground">
-          {" · "}
+          {", "}
           {i.sizes.length > 1 ? `${i.sizes.length} sizes` : i.sizes[0]}
         </span>
       )}
@@ -234,7 +234,8 @@ export const Items = ({
     kept.flatMap((i) => i.purchases.map((p) => p.receipt)),
   ).size;
 
-  if (items.length === 0) return null;
+  if (items.length === 0)
+    return <Empty>No receipt items match the period and filters.</Empty>;
 
   const named = keepsItemsOnly(filters) && whole.length <= filters.items.length;
   const lone = keepsItemsOnly(filters) && whole.length === 1 ? whole[0]! : null;
@@ -267,23 +268,17 @@ export const Items = ({
 
   return (
     <section className={className}>
-      <div className="mb-5">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Icon icon={ItemsIcon} size={16} className="text-muted-foreground" />
-          Items from receipts
-          <InfoTip label="About items from receipts">
-            Items come from receipts with item lines. The category comes from
-            the product group on a REMA receipt, or from a rule in Item
-            categories. Select an item to see each purchase, its price over time
-            and its receipt, or to rename it.
-          </InfoTip>
-        </h2>
-        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-          {plural(receipts, "receipt")} · {plural(bought, "purchase")}
-          {!named && ` · ${fmtNOK(kept.reduce((n, i) => n + i.spent, 0))}`}
-          {oneKind && ` · ${oneKind}`}
-        </p>
-      </div>
+      <p className="mb-5 flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+        {plural(receipts, "receipt")}, {plural(bought, "purchase")}
+        {!named && `, ${fmtNOK(kept.reduce((n, i) => n + i.spent, 0))}`}
+        {oneKind && `, ${oneKind}`}
+        <InfoTip label="About items from receipts">
+          Items come from receipts with item lines. The category comes from the
+          product group on a REMA receipt, or from a rule in Item categories.
+          Select an item to see each purchase, its price over time and its
+          receipt, or to rename it.
+        </InfoTip>
+      </p>
       {open && (
         <ItemSheet
           key={open.key}

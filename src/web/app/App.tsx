@@ -25,8 +25,8 @@ import {
   matchesFilters,
   period,
   pruneGroups,
+  searchAsItem,
   withGroupAt,
-  type Axis,
   type Filters,
 } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
@@ -63,11 +63,13 @@ import { useConflictGuard } from "./conflictGuard.ts";
 import type { RuleTab } from "./ruleMeta.ts";
 import { FileDialog } from "./RuleDialog.tsx";
 import { RuleHeading, RuleSearch, RulesView } from "./Rules.tsx";
-import { SearchBox } from "./SearchBox.tsx";
+import { PAGE, PageSearch } from "./pages.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import { SubscriptionsView } from "./Subscriptions.tsx";
 import { TransactionsView } from "./TransactionsView.tsx";
 import { Balances } from "./Balances.tsx";
+import { CARD_GRID } from "./Cards.tsx";
+import { Items } from "./Items.tsx";
 import type { Balance } from "../../core/balances.ts";
 import { SidebarInset, SidebarProvider } from "./ui/sidebar.tsx";
 import { Toaster } from "./ui/sonner.tsx";
@@ -76,20 +78,6 @@ import { GRAINS, readUrl, writeUrl, type Grain } from "./url.ts";
 
 const NO_TXNS: Categorized[] = [];
 
-const NO_AXES = new Set<Axis>();
-const HIDDEN_AXES: Record<View, ReadonlySet<Axis>> = {
-  transactions: NO_AXES,
-  overview: NO_AXES,
-  subscriptions: new Set<Axis>(["items", "kinds"]),
-  settings: NO_AXES,
-};
-
-const SEARCH_HINT: Record<View, string> = {
-  transactions: "Search merchants and items",
-  overview: "Search merchants and items",
-  subscriptions: "Search merchants",
-  settings: "Search merchants and items",
-};
 const NO_BALANCES: Balance[] = [];
 
 const useNoteToast = (note: string | null, bad: boolean) =>
@@ -235,7 +223,7 @@ export const App = () => {
   const scoped = view === "subscriptions" ? txns : inPeriod;
   const options = useFilterOptions(scoped, filters, names, kindRules);
   const specs = axisSpecs(options).filter(
-    (s) => !HIDDEN_AXES[view].has(s.axis),
+    (s) => !PAGE[view].hidden.has(s.axis),
   );
   const matching = useMemo(
     () => (scope ? scoped.filter((t) => matchesFilters(t, filters)).length : 0),
@@ -266,7 +254,16 @@ export const App = () => {
         offered={grains}
         onGrain={setChosenGrain}
         onTransactions={() => setView("transactions")}
-        balances={<Balances txns={loaded} anchors={balances} period={p} />}
+      />
+    ),
+    balances: () => <Balances txns={loaded} anchors={balances} period={p} />,
+    items: () => (
+      <Items
+        rows={inPeriod}
+        filters={searchAsItem(inPeriod, filters)}
+        rules={rules}
+        onFilters={setFilters}
+        grid={CARD_GRID}
       />
     ),
     subscriptions: () => (
@@ -347,7 +344,7 @@ export const App = () => {
                 <RuleSearch file={ruleFile} find={find} onFind={setFind} />
               ) : (
                 <>
-                  {view !== "subscriptions" && (
+                  {PAGE[view].period && (
                     <PeriodPicker
                       months={months}
                       years={years}
@@ -372,18 +369,16 @@ export const App = () => {
                     onScope={onScope}
                     matching={matching}
                     count={activeCount(specs, filters)}
-                    deposit={view === "overview"}
-                    toggles={view !== "subscriptions"}
+                    deposit={PAGE[view].deposit}
+                    toggles={PAGE[view].toggles}
                     group={editing}
                     groups={groupLabels(specs, filters, editing)}
                     onGroup={setEditing}
                   />
-                  <SearchBox
-                    hotkey
+                  <PageSearch
+                    hint={PAGE[view].search}
                     value={filters.search}
                     onChange={(search) => setFilters((f) => ({ ...f, search }))}
-                    placeholder={SEARCH_HINT[view]}
-                    className="max-sm:order-last max-sm:basis-full sm:w-64 lg:w-80"
                   />
                 </>
               )
