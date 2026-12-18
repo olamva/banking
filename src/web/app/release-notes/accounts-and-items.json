@@ -9,7 +9,7 @@
     },
     {
       "title": "Section links in the sidebar",
-      "detail": "Jump to any section of the open page from the sidebar.",
+      "detail": "Jump to any section of the open page. The highlight slides to the section you are in.",
       "area": "app",
       "kind": "new"
     },

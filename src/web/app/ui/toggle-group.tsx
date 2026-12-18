@@ -3,12 +3,14 @@ import { type VariantProps } from "class-variance-authority";
 import { cn } from "./utils.ts";
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 
+import { Slide, useSlide } from "./slide.tsx";
 import { toggleVariants } from "./toggle.tsx";
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number;
     orientation?: "horizontal" | "vertical";
+    slide?: boolean;
   }
 >({
   size: "default",
@@ -30,8 +32,14 @@ function ToggleGroup({
     spacing?: number;
     orientation?: "horizontal" | "vertical";
   }) {
+  const slide = props.type === "single";
+  const [root, box] = useSlide<HTMLDivElement>(
+    "[data-state=on]",
+    "value" in props ? props.value : null,
+  );
   return (
     <ToggleGroupPrimitive.Root
+      ref={slide ? root : undefined}
       data-slot="toggle-group"
       data-variant={variant}
       data-size={size}
@@ -39,13 +47,14 @@ function ToggleGroup({
       data-orientation={orientation}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
+        "group/toggle-group relative flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
         className,
       )}
       {...props}
     >
+      {slide && <Slide box={box} className="rounded-md bg-muted" />}
       <ToggleGroupContext.Provider
-        value={{ variant, size, spacing, orientation }}
+        value={{ variant, size, spacing, orientation, slide }}
       >
         {children}
       </ToggleGroupContext.Provider>
@@ -75,6 +84,7 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
+        context.slide && "relative data-[state=on]:bg-transparent",
         className,
       )}
       {...props}
