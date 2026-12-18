@@ -77,8 +77,9 @@ const THEME_ICONS = {
 };
 
 const ACTIVE = "[data-active=true]";
+const ITEM = "[data-sidebar=menu-button]";
 const SLID =
-  "data-active:bg-transparent hover:bg-sidebar-accent/50 active:bg-sidebar-accent/50";
+  "data-active:bg-transparent hover:bg-transparent active:bg-transparent";
 
 const SlideMenu = ({
   active,
@@ -87,7 +88,7 @@ const SlideMenu = ({
   active: string | null;
   children: ReactNode;
 }) => {
-  const [root, box] = useSlide<HTMLUListElement>(ACTIVE, active);
+  const [root, box] = useSlide<HTMLUListElement>(ACTIVE, ITEM, active);
   return (
     <SidebarMenu ref={root} className="relative">
       <Slide box={box} className="rounded-md bg-sidebar-accent" />
@@ -125,7 +126,11 @@ export const AppSidebar = ({
 }: AppSidebarProps) => {
   const { isMobile, setOpenMobile } = useSidebar();
   const close = () => isMobile && setOpenMobile(false);
-  const [tabs, tabBox] = useSlide<HTMLDivElement>(ACTIVE, `${view}${ruleFile}`);
+  const [tabs, tabBox] = useSlide<HTMLDivElement>(
+    ACTIVE,
+    ITEM,
+    `${view}${ruleFile}`,
+  );
 
   return (
     <Sidebar collapsible="icon">

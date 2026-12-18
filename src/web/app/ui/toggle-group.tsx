@@ -35,6 +35,7 @@ function ToggleGroup({
   const slide = props.type === "single" && spacing === 0;
   const [root, box] = useSlide<HTMLDivElement>(
     "[data-state=on]",
+    "[data-slot=toggle-group-item]",
     "value" in props ? props.value : null,
   );
   return (
@@ -48,17 +49,11 @@ function ToggleGroup({
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
         "group/toggle-group relative flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
-        slide && "bg-muted p-0.5",
         className,
       )}
       {...props}
     >
-      {slide && (
-        <Slide
-          box={box}
-          className="rounded-md bg-background shadow-sm ring-1 ring-border dark:bg-input"
-        />
-      )}
+      {slide && <Slide box={box} className="rounded-md bg-muted" />}
       <ToggleGroupContext.Provider
         value={{ variant, size, spacing, orientation, slide }}
       >
@@ -91,7 +86,7 @@ function ToggleGroupItem({
           size: context.size || size,
         }),
         context.slide &&
-          "relative rounded-md font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:font-medium data-[state=on]:text-foreground",
+          "relative rounded-md text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:text-foreground",
         className,
       )}
       {...props}
