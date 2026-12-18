@@ -1,0 +1,23 @@
+{
+  "bump": "minor",
+  "highlights": [
+    {
+      "title": "Recurring page",
+      "detail": "See subscriptions and bills with logos, costs and next dates. It replaces the Overview list.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Upcoming charges and a calendar",
+      "detail": "See the charges in the next 30 days, or a calendar of paid and upcoming charges.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Recurring filter",
+      "detail": "Show only subscriptions or only bills on any page.",
+      "area": "filters",
+      "kind": "new"
+    }
+  ]
+}

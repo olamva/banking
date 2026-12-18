@@ -54,6 +54,8 @@ test("a populated state round-trips, nulls included", () => {
       accountsOut: ["Mastercard Ung"],
       countries: ["Japan", "—"],
       countriesOut: ["Norway"],
+      recurring: ["bill"],
+      recurringOut: ["subscription"],
       or: [
         {
           ...NO_GROUP,

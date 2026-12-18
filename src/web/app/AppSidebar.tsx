@@ -7,6 +7,7 @@ import {
   Icon,
   KeyboardIcon,
   LightThemeIcon,
+  RecurringIcon,
   ReleaseIcon,
   SettingsIcon,
   SystemThemeIcon,
@@ -49,12 +50,14 @@ import {
 export const VIEW_LABEL: Record<View, string> = {
   transactions: "Transactions",
   overview: "Overview",
+  recurring: "Recurring",
   settings: "Settings",
 };
 
 export const VIEWS: [View, typeof DashboardIcon][] = [
   ["transactions", TransactionsIcon],
   ["overview", DashboardIcon],
+  ["recurring", RecurringIcon],
   ["settings", SettingsIcon],
 ];
 

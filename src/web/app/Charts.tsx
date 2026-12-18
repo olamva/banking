@@ -4,6 +4,11 @@ import { Caret, Empty } from "./Cards.tsx";
 import { fmtNOK, toggled, useWidth } from "./format.ts";
 import { ExpandIcon, Icon } from "./icons.ts";
 import { Button } from "./ui/button.tsx";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible.tsx";
 import { cn } from "./ui/utils.ts";
 
 interface TipState {
@@ -158,33 +163,39 @@ export const HorizontalBars = ({
           const subs = item.subs && item.subs.length > 1 ? item.subs : [];
           const expanded = open.has(id);
           return (
-            <div key={id} className="flex flex-col">
+            <Collapsible
+              key={id}
+              open={expanded}
+              onOpenChange={() => toggle(id)}
+              className="flex flex-col"
+            >
               <div className="flex items-center">
                 {subs.length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => toggle(id)}
-                    aria-expanded={expanded}
-                    aria-label={`${expanded ? "Hide" : "Show"} ${item.label} breakdown`}
-                    className="relative flex h-7 w-4 rounded-none p-0 text-muted-foreground before:absolute before:-inset-2 before:content-[''] hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent"
-                  >
-                    <Caret open={expanded} />
-                  </Button>
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`${expanded ? "Hide" : "Show"} ${item.label} breakdown`}
+                      className="relative flex h-7 w-4 rounded-none p-0 text-muted-foreground before:absolute before:-inset-2 before:content-[''] hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent"
+                    >
+                      <Caret open={expanded} />
+                    </Button>
+                  </CollapsibleTrigger>
                 ) : (
                   <span className="w-4 shrink-0" />
                 )}
                 {bar(item, 0, onPick)}
               </div>
-              {expanded &&
-                subs.map((sub) => (
+              <CollapsibleContent>
+                {subs.map((sub) => (
                   <div key={sub.key ?? sub.label} className="flex items-center">
                     <span className="w-4 shrink-0" />
                     <span className="w-3 shrink-0" />
                     {bar(sub, 1, onPickSub)}
                   </div>
                 ))}
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
           );
         })}
       </div>

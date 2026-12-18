@@ -20,6 +20,7 @@ import {
   CategoryIcon,
   CounterpartyIcon,
   CountryIcon,
+  RecurringIcon,
   ExpandIcon,
   Icon,
   ItemCategoryIcon,
@@ -69,6 +70,7 @@ const AXIS_ICON: Record<Axis, IconSvgElement> = {
   kinds: ItemCategoryIcon,
   accounts: AccountIcon,
   countries: CountryIcon,
+  recurring: RecurringIcon,
 };
 
 const TOP = 5;
@@ -291,8 +293,10 @@ interface FilterPanelProps {
   scope: Scope;
   onScope: (scope: Scope | null) => void;
   matching: number;
+  noun: string;
   active: boolean;
   deposit: boolean;
+  toggles: boolean;
 }
 
 interface SwitchRowProps {
@@ -328,8 +332,10 @@ export const FilterPanel = ({
   scope,
   onScope,
   matching,
+  noun,
   active,
   deposit,
+  toggles,
 }: FilterPanelProps) => {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -405,35 +411,37 @@ export const FilterPanel = ({
             onScope(null);
           }}
           options={
-            <div className="mx-1 mb-1 border-t pt-1">
-              <SwitchRow
-                label="Show internal transfers"
-                icon={TransferIcon}
-                tip="Moves between your accounts, card bills and funds"
-                checked={filters.showExcluded}
-                onChange={(showExcluded) =>
-                  onFilters({ ...filters, showExcluded })
-                }
-              />
-              <SwitchRow
-                label="Only with receipts"
-                icon={ReceiptIcon}
-                checked={filters.withReceipt}
-                onChange={(withReceipt) =>
-                  onFilters({ ...filters, withReceipt })
-                }
-              />
-              {deposit && (
+            toggles && (
+              <div className="mx-1 mb-1 border-t pt-1">
                 <SwitchRow
-                  label="Include bottle deposit"
-                  icon={RefundIcon}
-                  checked={!filters.withoutDeposit}
-                  onChange={(on) =>
-                    onFilters({ ...filters, withoutDeposit: !on })
+                  label="Show internal transfers"
+                  icon={TransferIcon}
+                  tip="Moves between your accounts, card bills and funds"
+                  checked={filters.showExcluded}
+                  onChange={(showExcluded) =>
+                    onFilters({ ...filters, showExcluded })
                   }
                 />
-              )}
-            </div>
+                <SwitchRow
+                  label="Only with receipts"
+                  icon={ReceiptIcon}
+                  checked={filters.withReceipt}
+                  onChange={(withReceipt) =>
+                    onFilters({ ...filters, withReceipt })
+                  }
+                />
+                {deposit && (
+                  <SwitchRow
+                    label="Include bottle deposit"
+                    icon={RefundIcon}
+                    checked={!filters.withoutDeposit}
+                    onChange={(on) =>
+                      onFilters({ ...filters, withoutDeposit: !on })
+                    }
+                  />
+                )}
+              </div>
+            )
           }
         />
       )}
@@ -443,8 +451,7 @@ export const FilterPanel = ({
             aria-live="polite"
             className="mr-auto text-xs text-muted-foreground tabular-nums"
           >
-            {plural(matching, "transaction")}{" "}
-            {matching === 1 ? "matches" : "match"}
+            {plural(matching, noun)} {matching === 1 ? "matches" : "match"}
           </span>
           {active && (
             <Button

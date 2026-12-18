@@ -20,7 +20,7 @@ import { Switch } from "./ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group.tsx";
 import { cn } from "./ui/utils.ts";
 
-export type View = "transactions" | "overview" | "settings";
+export type View = "transactions" | "overview" | "recurring" | "settings";
 
 interface SwitchFieldProps {
   label: string;
@@ -47,6 +47,9 @@ export const SwitchField = ({
 );
 
 type Options = ReturnType<typeof useFilterOptions>;
+
+const recurringLabel = (k: string) =>
+  k === "bill" ? "Bills" : "Subscriptions";
 
 export const axisSpecs = (o: Options): AxisSpec[] => {
   const subsOf = (category: string) =>
@@ -101,6 +104,14 @@ export const axisSpecs = (o: Options): AxisSpec[] => {
       label: country,
       fullLabel: country,
     },
+    {
+      axis: "recurring",
+      name: "Recurring",
+      plural: "Recurring charges",
+      options: o.recurring,
+      label: recurringLabel,
+      fullLabel: recurringLabel,
+    },
   ];
   return specs.map((s) => ({ ...s, uses: o.uses[s.axis], total: o.total }));
 };
@@ -112,8 +123,10 @@ interface FilterButtonProps {
   scope: Scope | null;
   onScope: (scope: Scope | null) => void;
   matching: number;
+  noun: string;
   count: number;
   deposit: boolean;
+  toggles: boolean;
   group: number;
   groups: string[];
   onGroup: (group: number) => void;
@@ -221,8 +234,10 @@ export const FilterButton = ({
   scope,
   onScope,
   matching,
+  noun,
   count,
   deposit,
+  toggles,
   group,
   groups,
   onGroup,
@@ -269,8 +284,10 @@ export const FilterButton = ({
             scope={scope}
             onScope={onScope}
             matching={matching}
+            noun={noun}
             active={count > 0}
             deposit={deposit}
+            toggles={toggles}
           />
         )}
       </PopoverContent>

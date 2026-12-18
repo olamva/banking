@@ -21,10 +21,20 @@ const api = (): Plugin => ({
   async configureServer(server) {
     const { appPayload, fresh, jsonRoute, payload, refresh, rulesRoute } =
       await import("./src/web/api.ts");
+    const { LOGO_HEADERS, logoRoute } = await import("./src/web/logos.ts");
     const { connectRoute } = await import("./src/web/connect.ts");
     server.middlewares.use((req, _res, next) => {
       if (req.url?.startsWith("/api/")) fresh().then(() => next());
       else next();
+    });
+    server.middlewares.use((req, res, next) => {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const picture = logoRoute(url.pathname, url.searchParams);
+      if (!picture) return next();
+      picture.then((p) => {
+        res.writeHead(p.status, { ...LOGO_HEADERS, "Content-Type": p.type });
+        res.end(p.body);
+      });
     });
     // Mounted on no prefix, because connect strips a prefix off req.url and
     // the router needs the whole path.

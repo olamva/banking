@@ -25,6 +25,7 @@ export const AXES = {
   kinds: "kindsOut",
   accounts: "accountsOut",
   countries: "countriesOut",
+  recurring: "recurringOut",
 } as const;
 
 export type Axis = keyof typeof AXES;
@@ -155,6 +156,8 @@ function matchesGroup(t: Categorized, f: Filters): boolean {
   if (!shown(f.kinds, f.kindsOut, t.kinds ?? [])) return false;
   if (!shown(f.accounts, f.accountsOut, [t.account])) return false;
   if (!shown(f.countries, f.countriesOut, [countryOf(t)])) return false;
+  if (!shown(f.recurring, f.recurringOut, t.recurring ? [t.recurring] : []))
+    return false;
   if (f.search) {
     const item = t.items?.some((k) => searchesItem(k, f.search));
     if (!searchesText(t, f.search) && !item) return false;
@@ -414,6 +417,7 @@ const REPEATED = [
   ["kinds", "ic"],
   ["accounts", "acct"],
   ["countries", "co"],
+  ["recurring", "rec"],
 ] as const;
 
 function groupToParams(f: Group, p = new URLSearchParams()) {
@@ -489,5 +493,7 @@ function groupFromParams(p: URLSearchParams): Group {
     accountsOut,
     countries,
     countriesOut,
+    recurring: repeated("rec"),
+    recurringOut: repeated("rec_not"),
   };
 }
