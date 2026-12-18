@@ -30,7 +30,8 @@ import {
   type Filters,
 } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
-import { AppSidebar, VIEW_LABEL, useSections } from "./AppSidebar.tsx";
+import { AppSidebar, VIEW_LABEL } from "./AppSidebar.tsx";
+import { useSections } from "./sections.ts";
 import { appShortcuts } from "./appShortcuts.ts";
 import { BulkTransactions } from "./BulkTransactions.tsx";
 import { Dashboard } from "./Dashboard.tsx";

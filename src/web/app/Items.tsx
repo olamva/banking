@@ -14,17 +14,12 @@ import {
   type Period,
 } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
-import { CARD_GRID, Empty, Panel } from "./Cards.tsx";
+import { CARD_GRID, Empty, Panel, Section } from "./Cards.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { HorizontalBars, type BarItem } from "./Charts.tsx";
 import { mapRules, type RulesApi } from "./data.ts";
 import { fmtNOK, fmtNOKExact, fmtPct, fmtShortDate } from "./format.ts";
-import {
-  CategoryIcon,
-  ChangesIcon,
-  CounterpartyIcon,
-  ItemsIcon,
-} from "./icons.ts";
+import { CategoryIcon, CounterpartyIcon, ItemsIcon } from "./icons.ts";
 import { ItemTiles, SpendChart, storeBars } from "./ItemCharts.tsx";
 import { SwitchField } from "./FilterBar.tsx";
 import {
@@ -277,31 +272,21 @@ export const Items = ({
     );
 
   return (
-    <section>
-      <ItemTiles
-        kept={kept}
-        before={before.filter(keep)}
-        vsLabel={p.prev?.label}
-      />
-      <SpendChart items={kept} rows={rows} period={p} />
-      {open && (
-        <ItemSheet
-          key={open.key}
-          item={open}
-          names={items.map((i) => i.name)}
-          rules={rules}
-          onRename={(name) =>
-            setPicked(open.key.replace(/^[^\n]*/, () => nameKey(name)))
-          }
-          onClose={() => setPicked(null)}
+    <>
+      <Section title="Summary">
+        <ItemTiles
+          kept={kept}
+          before={before.filter(keep)}
+          vsLabel={p.prev?.label}
         />
-      )}
-      {!named &&
-        (bars.length > 1 || stores.length > 1 || swings.length > 0) && (
-          <div className={`${CARD_GRID} mb-8`}>
+        <SpendChart items={kept} rows={rows} period={p} />
+      </Section>
+      {!named && (bars.length > 1 || stores.length > 1) && (
+        <Section title="Breakdown">
+          <div className={CARD_GRID}>
             {bars.length > 1 && (
               <Panel
-                title="Spending by item category"
+                title="Categories"
                 icon={CategoryIcon}
                 description="Select a category to show only its items."
               >
@@ -314,7 +299,7 @@ export const Items = ({
             )}
             {stores.length > 1 && (
               <Panel
-                title="Spending by store"
+                title="Stores"
                 icon={CounterpartyIcon}
                 description="Select a store to show only its items."
               >
@@ -326,35 +311,34 @@ export const Items = ({
                 />
               </Panel>
             )}
-            {swings.length > 0 && (
-              <Panel
-                title="Biggest price changes"
-                icon={ChangesIcon}
-                description="The latest price against the usual price."
-                info="The usual price is the median of earlier purchases of the same size. Both prices are shelf prices, so discounts at checkout, such as app offers, do not count. Changes under 5% are left out."
-              >
-                <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                  <Swings
-                    title="Cheaper now"
-                    items={swings.filter((i) => i.change! < 0).slice(0, 5)}
-                    onPick={setPicked}
-                  />
-                  <Swings
-                    title="More expensive now"
-                    items={swings
-                      .filter((i) => i.change! > 0)
-                      .toReversed()
-                      .slice(0, 5)}
-                    onPick={setPicked}
-                  />
-                </div>
-              </Panel>
-            )}
           </div>
-        )}
-      <Panel
-        title="Bought items"
-        icon={ItemsIcon}
+        </Section>
+      )}
+      {!named && swings.length > 0 && (
+        <Section
+          title="Price changes"
+          description="The latest price against the usual price."
+          info="The usual price is the median of earlier purchases of the same size. Both prices are shelf prices, so discounts at checkout, such as app offers, do not count. Changes under 5% are left out."
+        >
+          <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
+            <Swings
+              title="Cheaper now"
+              items={swings.filter((i) => i.change! < 0).slice(0, 5)}
+              onPick={setPicked}
+            />
+            <Swings
+              title="More expensive now"
+              items={swings
+                .filter((i) => i.change! > 0)
+                .toReversed()
+                .slice(0, 5)}
+              onPick={setPicked}
+            />
+          </div>
+        </Section>
+      )}
+      <Section
+        title="All items"
         info="Items come from receipts with item lines. The category comes from the product group on a REMA receipt, or from a rule in Item categories. Select an item to see each purchase, its price over time and its receipt, or to rename it."
         action={
           <SwitchField
@@ -381,7 +365,19 @@ export const Items = ({
             }
           />
         )}
-      </Panel>
-    </section>
+      </Section>
+      {open && (
+        <ItemSheet
+          key={open.key}
+          item={open}
+          names={items.map((i) => i.name)}
+          rules={rules}
+          onRename={(name) =>
+            setPicked(open.key.replace(/^[^\n]*/, () => nameKey(name)))
+          }
+          onClose={() => setPicked(null)}
+        />
+      )}
+    </>
   );
 };

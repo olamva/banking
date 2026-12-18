@@ -121,10 +121,41 @@ interface PanelProps {
   children: ReactNode;
 }
 
-const sectionProps = (title: string) => ({
-  id: `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-  "data-section": title,
-});
+interface SectionProps {
+  title: string;
+  description?: ReactNode;
+  info?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+export const Section = ({
+  title,
+  description,
+  info,
+  action,
+  children,
+}: SectionProps) => (
+  <section
+    id={`section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+    data-section={title}
+    className="mt-14 min-w-0 scroll-mt-20 first:mt-0"
+  >
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h2 className="flex items-center gap-1 text-lg font-semibold tracking-tight">
+          {title}
+          {info && <InfoTip label={`About ${title}`}>{info}</InfoTip>}
+        </h2>
+        {description && (
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+        )}
+      </div>
+      {action}
+    </div>
+    {children}
+  </section>
+);
 
 export const Panel = ({
   title,
@@ -136,11 +167,7 @@ export const Panel = ({
   children,
 }: PanelProps) => (
   <section
-    {...(typeof title === "string" && sectionProps(title))}
-    className={cn(
-      "flex min-w-0 scroll-mt-20 flex-col gap-3 border-t pt-4",
-      className,
-    )}
+    className={cn("flex min-w-0 flex-col gap-3 border-t pt-4", className)}
   >
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">

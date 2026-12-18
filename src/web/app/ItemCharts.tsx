@@ -59,9 +59,8 @@ export const SpendChart = ({ items, rows, period: p }: SpendChartProps) => {
   const byKind = chart === "categories" && tops.length > 1;
   return (
     <Panel
-      title={byKind ? "Item spending by category" : "Item spending"}
+      title={byKind ? "Spending by category" : "Spending"}
       icon={MonthlyIcon}
-      className="mb-8"
       description={byKind && `The ${tops.length} biggest item categories.`}
       action={
         <ChoiceToggle

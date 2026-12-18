@@ -4,11 +4,11 @@ import { shiftDay, type Period } from "../../core/select.ts";
 import { eachDay, monthsBetween } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
 import type { Bucket } from "./axis.ts";
-import { Empty, Panel, StatTile, deltaInfo } from "./Cards.tsx";
+import { Empty, Panel, Section, StatTile, deltaInfo } from "./Cards.tsx";
 import { ChoiceToggle } from "./ChoiceToggle.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { fmtNOK, fmtShortDate } from "./format.ts";
-import { AccountIcon, MonthlyIcon } from "./icons.ts";
+import { MonthlyIcon } from "./icons.ts";
 import { SpendLines } from "./SpendLines.tsx";
 
 const DAY_LIMIT = 92;
@@ -128,55 +128,61 @@ export const Accounts = ({
 
   return (
     <>
-      <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-full">
-        <StatTile
-          label="Total"
-          value={fmtNOK(end)}
-          sub={`on ${fmtShortDate(to)}`}
-          delta={deltaInfo(end, start, true)}
-          vs={fmtShortDate(shiftDay(from, -1))}
-        />
-        <StatTile
-          label="Lowest total"
-          value={fmtNOK(low.total)}
-          sub={`on ${fmtShortDate(low.d)}`}
-        />
-        <StatTile
-          label="Highest total"
-          value={fmtNOK(high.total)}
-          sub={`on ${fmtShortDate(high.d)}`}
-        />
-      </div>
-
-      <Panel
-        title={chart === "total" ? "Total balance" : "Balance by account"}
-        icon={MonthlyIcon}
-        className="mb-8"
+      <Section
+        title="Summary"
         info="Each balance counts back from the last balance that Refresh fetched. A pending row does not count."
-        action={
-          <ChoiceToggle
-            value={chart}
-            offered={books.length > 1 ? ["total", "accounts"] : ["total"]}
-            labels={CHART_LABEL}
-            name="Chart lines"
-            onChange={setChart}
-          />
-        }
       >
-        <SpendLines
-          series={flat}
-          bucket={bucket}
-          income={false}
-          spend={false}
-          band={false}
-          trend={false}
-          groups={groups}
-        />
-      </Panel>
+        <div className="mb-8 grid grid-cols-2 gap-x-10 gap-y-5 sm:grid-cols-4">
+          <StatTile
+            label="Start"
+            value={fmtNOK(start)}
+            sub={`on ${fmtShortDate(shiftDay(from, -1))}`}
+          />
+          <StatTile
+            label="End"
+            value={fmtNOK(end)}
+            sub={`on ${fmtShortDate(to)}`}
+            delta={deltaInfo(end, start, true)}
+            vs="start"
+          />
+          <StatTile
+            label="Lowest"
+            value={fmtNOK(low.total)}
+            sub={`on ${fmtShortDate(low.d)}`}
+          />
+          <StatTile
+            label="Highest"
+            value={fmtNOK(high.total)}
+            sub={`on ${fmtShortDate(high.d)}`}
+          />
+        </div>
+        <Panel
+          title={chart === "total" ? "Total balance" : "Balance by account"}
+          icon={MonthlyIcon}
+          action={
+            <ChoiceToggle
+              value={chart}
+              offered={books.length > 1 ? ["total", "accounts"] : ["total"]}
+              labels={CHART_LABEL}
+              name="Chart lines"
+              onChange={setChart}
+            />
+          }
+        >
+          <SpendLines
+            series={flat}
+            bucket={bucket}
+            income={false}
+            spend={false}
+            band={false}
+            trend={false}
+            groups={groups}
+          />
+        </Panel>
+      </Section>
 
-      <Panel
-        title="In and out by account"
-        icon={AccountIcon}
+      <Section
+        title="In and out"
         description="Internal transfers count. Select an account to see its transactions."
       >
         <DataTable
@@ -192,7 +198,7 @@ export const Accounts = ({
           ])}
           onRow={(index) => onAccount(rows[index]!.name)}
         />
-      </Panel>
+      </Section>
     </>
   );
 };

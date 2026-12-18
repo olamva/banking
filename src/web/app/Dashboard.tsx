@@ -23,7 +23,7 @@ import {
 } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Breakdowns } from "./Breakdowns.tsx";
-import { CARD_GRID, NoMatches, Panel } from "./Cards.tsx";
+import { CARD_GRID, NoMatches, Panel, Section } from "./Cards.tsx";
 import {
   GRAIN_LABEL,
   GRAIN_SUFFIX,
@@ -181,19 +181,19 @@ export const Dashboard = ({
 
   return (
     <>
-      <Totals
-        {...personView(person, { stats, prev, yearly })}
-        vsLabel={vs?.label}
-        info={
-          <ExcludedInfo
-            excluded={totals(all).excluded}
-            shown={filters.showExcluded}
-          />
-        }
-      />
+      <Section title="Summary">
+        <Totals
+          {...personView(person, { stats, prev, yearly })}
+          vsLabel={vs?.label}
+          info={
+            <ExcludedInfo
+              excluded={totals(all).excluded}
+              shown={filters.showExcluded}
+            />
+          }
+        />
 
-      {timeline(series, shown) && (
-        <div className="mb-8">
+        {timeline(series, shown) && (
           <Panel
             title={`${chartSubject(by, anyIncome, anySpend)}${GRAIN_SUFFIX[grain]}`}
             icon={MonthlyIcon}
@@ -224,8 +224,8 @@ export const Dashboard = ({
               groups={groups}
             />
           </Panel>
-        </div>
-      )}
+        )}
+      </Section>
 
       <Breakdowns
         stats={stats}
