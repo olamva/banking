@@ -77,7 +77,7 @@ export const Accounts = ({
   );
   const rows = books.flatMap((b) => {
     const end = b.at(to);
-    if (end === null) return [];
+    if (end === null || (end === 0 && !flows.has(b.key))) return [];
     const cents = (flows.get(b.key) ?? []).map((t) =>
       Math.round(t.amount * 100),
     );
@@ -130,8 +130,9 @@ export const Accounts = ({
     <>
       <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-full">
         <StatTile
-          label={`Total on ${fmtShortDate(to)}`}
+          label="Total"
           value={fmtNOK(end)}
+          sub={`on ${fmtShortDate(to)}`}
           delta={deltaInfo(end, start, true)}
           vs={fmtShortDate(shiftDay(from, -1))}
         />
