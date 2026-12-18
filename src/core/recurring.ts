@@ -176,7 +176,7 @@ const itemOf = (
   asOf: string,
 ): Recurring | null => {
   const charges = chargesOf(rows);
-  if (charges.length === 0) return null;
+  if (charges.length < 2) return null;
   const latest = rows.reduce((a, t) => (t.date >= a.date ? t : a));
   const first = charges[0]!.date;
   const last = charges.at(-1)!.date;

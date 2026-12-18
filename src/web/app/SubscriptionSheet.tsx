@@ -38,7 +38,7 @@ export const Detail = ({
         ? item.next
           ? fmtDate(item.next)
           : "No fixed date"
-        : "Stopped",
+        : "Inactive",
     ],
     ["Since", fmtShortDate(item.first)],
     ["Paid in all", fmtNOK(item.paid)],

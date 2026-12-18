@@ -56,6 +56,17 @@ test("a monthly charge predicts the next date on the same day of the month", () 
   assert.equal(item!.active, true);
 });
 
+test("one flagged payment alone is not recurring", () => {
+  const items = recurring([
+    ...monthly([129, 129]),
+    txn("2026-09-15", -300, { counterparty: "Padel racket" }),
+  ]);
+  assert.deepEqual(
+    items.map((i) => i.name),
+    ["Netflix"],
+  );
+});
+
 test("a charge on the 31st falls on the last day of shorter months", () => {
   const [item] = recurring([txn("2025-11-30", -50), txn("2025-12-31", -50)]);
   const due = dueBetween([item!], "2026-01-01", "2026-03-31", "2026-01-01");

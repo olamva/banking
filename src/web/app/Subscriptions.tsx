@@ -343,7 +343,7 @@ export const SubscriptionsView = ({
             icon={PendingIcon}
             title={
               <>
-                Stopped
+                Inactive
                 <span className="text-muted-foreground">{stopped.length}</span>
               </>
             }
