@@ -342,22 +342,29 @@ export const SubscriptionsView = ({
             className="mt-8"
             icon={PendingIcon}
             title={
+              <>
+                Stopped
+                <span className="text-muted-foreground">{stopped.length}</span>
+              </>
+            }
+            action={
               <CollapsibleTrigger asChild>
                 <Button
-                  variant="link"
-                  className="h-auto gap-1.5 p-0 text-sm font-medium text-foreground hover:no-underline"
+                  variant="ghost"
+                  size="sm"
+                  className="-my-1 -mr-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted"
                 >
-                  Stopped
-                  <span className="text-muted-foreground">
-                    {stopped.length}
-                  </span>
+                  {stoppedOpen ? "Hide" : "Show"}
                   <Caret open={stoppedOpen} />
                 </Button>
               </CollapsibleTrigger>
             }
-            description="No charge came on the expected date. A new charge makes it active again."
           >
             <CollapsibleContent>
+              <p className="text-xs text-muted-foreground">
+                No charge came on the expected date. A new charge makes it
+                active again.
+              </p>
               <ul>
                 {stopped.map((item) => (
                   <ItemRow
