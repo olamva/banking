@@ -3,7 +3,7 @@
   "highlights": [
     {
       "title": "Subscriptions page",
-      "detail": "See subscriptions and bills with logos, the cost per month and the next dates. It replaces the Overview list.",
+      "detail": "See subscriptions and bills with logos, costs and next dates. It replaces the Overview list.",
       "area": "app",
       "kind": "new"
     },
