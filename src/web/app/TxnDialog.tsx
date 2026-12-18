@@ -322,19 +322,22 @@ export const TxnDialog = ({
               onItem={onItem}
             />
           )}
-          <Collapsible open={advanced} onOpenChange={setAdvanced}>
+          <Collapsible
+            open={advanced}
+            onOpenChange={setAdvanced}
+            className={cn("border-b", txn.receipt ? "border-t" : "-mt-8")}
+          >
             <CollapsibleTrigger asChild>
               <Button
                 variant="ghost"
-                size="sm"
-                className="-ml-2 text-xs text-muted-foreground aria-expanded:bg-transparent"
+                className="h-12 w-full justify-between rounded-none border-0 px-0 pr-2 text-xs font-normal text-muted-foreground hover:bg-transparent aria-expanded:bg-transparent aria-expanded:text-muted-foreground dark:hover:bg-transparent"
               >
-                <Caret open={advanced} />
                 Advanced
+                <Caret open={advanced} />
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent asChild>
-              <dl className="mt-1 divide-y border-t text-xs">
+              <dl className="divide-y border-t text-xs">
                 {bank && (
                   <div className={ROW}>
                     <dt className="shrink-0 text-muted-foreground">
