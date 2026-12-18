@@ -107,7 +107,7 @@ export const axisSpecs = (o: Options): AxisSpec[] => {
     {
       axis: "recurring",
       name: "Recurring",
-      plural: "Recurring",
+      plural: "Recurring charges",
       options: o.recurring,
       label: recurringLabel,
       fullLabel: recurringLabel,
@@ -123,6 +123,7 @@ interface FilterButtonProps {
   scope: Scope | null;
   onScope: (scope: Scope | null) => void;
   matching: number;
+  noun: string;
   count: number;
   deposit: boolean;
   toggles: boolean;
@@ -233,6 +234,7 @@ export const FilterButton = ({
   scope,
   onScope,
   matching,
+  noun,
   count,
   deposit,
   toggles,
@@ -282,6 +284,7 @@ export const FilterButton = ({
             scope={scope}
             onScope={onScope}
             matching={matching}
+            noun={noun}
             active={count > 0}
             deposit={deposit}
             toggles={toggles}

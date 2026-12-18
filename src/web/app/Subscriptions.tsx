@@ -16,7 +16,7 @@ import { matchesFilters, todayOslo, type Filters } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Caret, Empty, Note, Panel, StatTile } from "./Cards.tsx";
 import { ChoiceToggle } from "./ChoiceToggle.tsx";
-import { fmtDate, fmtMonth, fmtNOK, fmtShortDate } from "./format.ts";
+import { fmtMonth, fmtNOK, fmtShortDate } from "./format.ts";
 import {
   CalendarIcon,
   Icon,
@@ -28,7 +28,15 @@ import {
   WarningIcon,
 } from "./icons.ts";
 import { Calendar, MonthList, UpcomingList } from "./SubscriptionCalendar.tsx";
-import { ItemRow, LogoSites, sum, whenText } from "./SubscriptionParts.tsx";
+import {
+  approx,
+  daysUntil,
+  ItemRow,
+  LogoSites,
+  nearDate,
+  sum,
+  whenText,
+} from "./SubscriptionParts.tsx";
 import { Detail } from "./SubscriptionSheet.tsx";
 import { Button } from "./ui/button.tsx";
 import { ButtonGroup } from "./ui/button-group.tsx";
@@ -105,8 +113,8 @@ export const SubscriptionsView = ({
   if (found.length === 0)
     return (
       <Empty>
-        No subscriptions yet. Mark a transaction as a subscription to track it
-        here.
+        No subscriptions or bills yet. Mark a transaction as a subscription to
+        add one.
       </Empty>
     );
   if (items.length === 0)
@@ -140,12 +148,12 @@ export const SubscriptionsView = ({
     [
       `Next ${SOON_DAYS} days`,
       [...late, ...soon.filter((d) => d.date <= cut)],
-      `Nothing in the next ${SOON_DAYS} days.`,
+      `No charges in the next ${SOON_DAYS} days.`,
     ],
     [
-      "Later",
+      `In ${SOON_DAYS + 1} to ${UPCOMING_DAYS} days`,
       soon.filter((d) => d.date > cut),
-      `Nothing more in the next ${UPCOMING_DAYS} days.`,
+      `No charges in ${SOON_DAYS + 1} to ${UPCOMING_DAYS} days.`,
     ],
   ];
   const ahead = [...late, ...soon];
@@ -173,7 +181,7 @@ export const SubscriptionsView = ({
           value={fmtNOK(sum(ahead))}
           sub={[
             ahead.length === 1 ? "1 charge" : `${ahead.length} charges`,
-            late.length ? `${late.length} pending` : "",
+            late.length ? `${late.length} not posted` : "",
           ]
             .filter(Boolean)
             .join(", ")}
@@ -204,8 +212,11 @@ export const SubscriptionsView = ({
               icon={CalendarIcon}
               className="text-foreground"
             >
-              {d.item.name} renews {whenText(d.date, today)}, on{" "}
-              {fmtShortDate(d.date)}, for {fmtNOK(d.amount)}.
+              {d.item.name} {d.item.kind === "bill" ? "is due" : "renews"}{" "}
+              {daysUntil(d.date, today) > 1
+                ? `on ${nearDate(d.date, today)}`
+                : whenText(d.date, today)}
+              , {approx(d.item)}.
             </Note>
           ))}
         </div>
@@ -213,8 +224,8 @@ export const SubscriptionsView = ({
 
       {asOf < addDays(today, -STALE_DAYS) && (
         <Note icon={InfoIcon} className="-mt-4 mb-8">
-          The bank data ends on {fmtDate(asOf)}. Refresh to see the charges
-          after that date.
+          Transactions end on {fmtShortDate(asOf)}. Refresh to check for newer
+          charges.
         </Note>
       )}
 
@@ -226,7 +237,7 @@ export const SubscriptionsView = ({
             mode === "calendar"
               ? [
                   paid ? `${fmtNOK(paid)} paid` : "",
-                  left ? `${fmtNOK(left)} still to come` : "",
+                  left ? `${fmtNOK(left)} left` : "",
                 ]
                   .filter(Boolean)
                   .join(", ")
@@ -270,7 +281,7 @@ export const SubscriptionsView = ({
                 value={mode}
                 offered={["upcoming", "calendar"]}
                 labels={MODE_LABEL}
-                name="Show"
+                name="Charges view"
                 onChange={setMode}
               />
             </div>
@@ -302,7 +313,7 @@ export const SubscriptionsView = ({
                 <MonthList
                   entries={entries}
                   today={today}
-                  empty="No charges this month."
+                  empty={`No charges in ${fmtMonth(month)}.`}
                   onOpen={openItem}
                 />
               </div>
@@ -311,6 +322,9 @@ export const SubscriptionsView = ({
         </Panel>
 
         <Panel title="Active" icon={RecurringIcon}>
+          {active.length === 0 && (
+            <Empty>No active subscriptions or bills.</Empty>
+          )}
           <div className="space-y-4">
             {groups.map(
               ([kind, list]) =>
@@ -341,6 +355,7 @@ export const SubscriptionsView = ({
           <Panel
             className="mt-8"
             icon={PendingIcon}
+            info="No charge came for longer than the usual gap. A new charge moves the item back to Active."
             title={
               <>
                 Inactive
@@ -361,10 +376,6 @@ export const SubscriptionsView = ({
             }
           >
             <CollapsibleContent>
-              <p className="text-xs text-muted-foreground">
-                No charge came on the expected date. A new charge makes it
-                active again.
-              </p>
               <ul>
                 {stopped.map((item) => (
                   <ItemRow
@@ -383,6 +394,7 @@ export const SubscriptionsView = ({
       {shown && (
         <Detail
           item={shown}
+          today={today}
           onClose={() => setOpen(null)}
           onTransactions={onTransactions}
           onNot={onNot}

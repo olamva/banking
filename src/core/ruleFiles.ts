@@ -44,7 +44,7 @@ export const FILE_LABEL: Record<RuleFile, string> = {
   labels: "Category names",
   family: "Family",
   subscriptions: "Subscriptions",
-  "not-subscriptions": "Not subscriptions",
+  "not-subscriptions": "Not recurring",
 };
 
 export const RULE_NOTE: Record<RuleFile, string> = {
@@ -65,7 +65,7 @@ export const RULE_NOTE: Record<RuleFile, string> = {
     "Pattern and amount to the item it buys. A row with no receipt gets a one-line receipt with this item.",
   labels: "Slug to the name on the page. Write the slug as category/sub.",
   logos:
-    "Payee name to its website, such as telenor.no, an image link, or a data:image link. The server fetches the icon from that site once and keeps it.",
+    "Payee name to its website, such as telenor.no, or an image link. The app gets each logo once and keeps it.",
   family:
     "A relative, by name or by account number. Money in is from family. Money out is a repayment.",
   subscriptions: "A pattern that makes a subscription certain.",

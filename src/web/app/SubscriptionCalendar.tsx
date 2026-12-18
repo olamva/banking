@@ -5,10 +5,11 @@ import {
   type Recurring,
 } from "../../core/recurring.ts";
 import { Empty } from "./Cards.tsx";
-import { fmtDay, fmtNOK } from "./format.ts";
+import { fmtNOK } from "./format.ts";
 import {
-  dayMonth,
   Logo,
+  nearDate,
+  NOT_POSTED,
   ROW,
   sum,
   upper,
@@ -19,11 +20,17 @@ import { cn } from "./ui/utils.ts";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const NOK = new Intl.NumberFormat("nb-NO");
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+const shortDay = (date: string, today: string) =>
+  `${WEEKDAY.format(new Date(`${date}T00:00:00Z`))} ${nearDate(date, today)}`;
 
 const STATE_LABEL: Record<Due["state"], string> = {
   paid: "Paid",
   due: "",
-  late: "Pending",
+  late: NOT_POSTED,
 };
 
 const STATE_TONE: Record<Due["state"], string> = {
@@ -106,7 +113,7 @@ export const MonthList = ({ entries, today, empty, onOpen }: MonthListProps) =>
         <section key={date}>
           <h3 className="flex justify-between text-xs text-muted-foreground">
             <span>
-              {fmtDay(date)}
+              {shortDay(date, today)}
               {date === today && ", today"}
             </span>
             {list.length > 1 && (
@@ -176,7 +183,7 @@ export const UpcomingList = ({
               <span className="block truncate font-medium">{e.item.name}</span>
               <span className="block truncate text-xs text-muted-foreground">
                 {e.state === "late"
-                  ? `Expected ${dayMonth(e.date)}`
+                  ? `${NOT_POSTED}, due ${nearDate(e.date, today)}`
                   : upper(whenText(e.date, today))}
               </span>
             </span>

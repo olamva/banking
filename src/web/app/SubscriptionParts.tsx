@@ -22,13 +22,6 @@ const MONTH = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "UTC",
 });
-const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-export const dayMonth = (date: string) =>
-  DAY_MONTH.format(new Date(`${date}T00:00:00Z`));
 const monthName = (date: string) => MONTH.format(new Date(`${date}T00:00:00Z`));
 const LIST = new Intl.ListFormat("en-GB");
 
@@ -51,6 +44,16 @@ export const whenText = (date: string, today: string) => {
   return `in ${n} days`;
 };
 
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+export const nearDate = (date: string, today: string) =>
+  Math.abs(daysUntil(date, today)) > 180
+    ? fmtShortDate(date)
+    : DAY_MONTH.format(new Date(`${date}T00:00:00Z`));
+
 export const approx = (item: Recurring) =>
   `${item.variable ? "≈ " : ""}${fmtNOK(item.amount)}`;
 
@@ -66,22 +69,26 @@ export const recentChange = (item: Recurring, today: string) =>
 
 const SideCost = ({ item, today }: { item: Recurring; today: string }) => {
   const change = recentChange(item, today);
-  if (!item.active) return <>{fmtNOK(item.paid)} in all</>;
+  if (!item.active) return <>{fmtNOK(item.paid)} total</>;
   if (change)
     return (
       <span className={change.to > change.from ? "text-bad" : "text-good"}>
         was {fmtNOK(change.from)}
       </span>
     );
-  return <>{fmtNOK(item.monthly * 12)} / year</>;
+  if (item.cadence === "yearly") return <>{fmtNOK(item.monthly)} per month</>;
+  return <>{fmtNOK(item.monthly * 12)} per year</>;
 };
+
+export const NOT_POSTED = "Not posted";
 
 export const metaText = (item: Recurring, today: string) => {
   const cadence = cadenceText(item);
-  if (!item.active)
-    return `${cadence}, last charged ${fmtShortDate(item.last)}`;
-  if (!item.next) return `${cadence}, last ${fmtShortDate(item.last)}`;
-  return `${cadence}, ${item.late ? "expected" : "next"} ${dayMonth(item.next)}`;
+  if (!item.active || !item.next)
+    return `${cadence}, last ${fmtShortDate(item.last)}`;
+  return item.late
+    ? `${cadence}, due ${nearDate(item.next, today)}, not posted`
+    : `${cadence}, next ${nearDate(item.next, today)}`;
 };
 
 const initials = (name: string) =>

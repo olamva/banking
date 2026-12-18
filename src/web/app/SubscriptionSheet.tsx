@@ -1,8 +1,14 @@
 import type { Recurring } from "../../core/recurring.ts";
 import type { Categorized } from "../../core/types.ts";
-import { categoryLabel, fmtDate, fmtNOK, fmtShortDate } from "./format.ts";
+import { categoryLabel, fmtNOK, fmtShortDate } from "./format.ts";
 import { ExcludeIcon, Icon, TransactionsIcon } from "./icons.ts";
-import { ItemBadges, Logo, approx, cadenceText } from "./SubscriptionParts.tsx";
+import {
+  ItemBadges,
+  Logo,
+  approx,
+  cadenceText,
+  nearDate,
+} from "./SubscriptionParts.tsx";
 import { Button } from "./ui/button.tsx";
 import {
   Sheet,
@@ -15,6 +21,7 @@ import { cn } from "./ui/utils.ts";
 
 export interface DetailProps {
   item: Recurring;
+  today: string;
   onClose: () => void;
   onTransactions: (name: string) => void;
   onNot: (txn: Categorized) => void;
@@ -22,6 +29,7 @@ export interface DetailProps {
 
 export const Detail = ({
   item,
+  today,
   onClose,
   onTransactions,
   onNot,
@@ -29,19 +37,19 @@ export const Detail = ({
   const charges = item.charges.toReversed();
   const top = Math.max(...item.charges.map((c) => c.amount));
   const facts: [string, string][] = [
-    [item.variable ? "Usual amount" : "Amount", approx(item)],
+    [item.variable ? "Usual charge" : "Each charge", approx(item)],
     ["Per month", fmtNOK(item.monthly)],
     ["Per year", fmtNOK(item.monthly * 12)],
     [
-      item.active ? (item.late ? "Expected" : "Next charge") : "Status",
+      item.active ? (item.late ? "Due" : "Next charge") : "Status",
       item.active
         ? item.next
-          ? fmtDate(item.next)
+          ? nearDate(item.next, today)
           : "No fixed date"
         : "Inactive",
     ],
-    ["Since", fmtShortDate(item.first)],
-    ["Paid in all", fmtNOK(item.paid)],
+    ["First charge", fmtShortDate(item.first)],
+    ["Total paid", fmtNOK(item.paid)],
   ];
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
@@ -71,14 +79,16 @@ export const Detail = ({
           </dl>
           {item.change && (
             <p className="text-xs">
-              The price went from {fmtNOK(item.change.from)} to{" "}
-              {fmtNOK(item.change.to)} on {fmtDate(item.change.date)}.
+              The charge went{" "}
+              {item.change.to > item.change.from ? "up" : "down"} from{" "}
+              {fmtNOK(item.change.from)} to {fmtNOK(item.change.to)} on{" "}
+              {fmtShortDate(item.change.date)}.
             </p>
           )}
           {item.late && (
             <p className="text-xs text-muted-foreground">
-              The bank shows no charge on the expected date yet. A payment often
-              arrives a few days late after a weekend or a holiday.
+              No charge has posted for this date yet. Charges often post a few
+              days after a weekend or a holiday.
             </p>
           )}
           <div className="flex flex-wrap gap-2">

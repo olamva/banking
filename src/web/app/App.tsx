@@ -23,6 +23,7 @@ import {
   groupAt,
   inRange,
   matchesFilters,
+  merchantOf,
   period,
   pruneGroups,
   withGroupAt,
@@ -84,10 +85,25 @@ const HIDDEN_AXES: Record<View, ReadonlySet<Axis>> = {
   settings: NO_AXES,
 };
 
+const ROWS = {
+  noun: "transaction",
+  count: (hits: Categorized[]) => hits.length,
+};
+const MATCH: Record<View, typeof ROWS> = {
+  transactions: ROWS,
+  overview: ROWS,
+  subscriptions: {
+    noun: "payee",
+    count: (hits) =>
+      new Set(hits.filter((t) => t.recurring).map(merchantOf)).size,
+  },
+  settings: ROWS,
+};
+
 const SEARCH_HINT: Record<View, string> = {
   transactions: "Search merchants and items",
   overview: "Search merchants and items",
-  subscriptions: "Search merchants",
+  subscriptions: "Search subscriptions and bills",
   settings: "Search merchants and items",
 };
 const NO_BALANCES: Balance[] = [];
@@ -238,8 +254,11 @@ export const App = () => {
     (s) => !HIDDEN_AXES[view].has(s.axis),
   );
   const matching = useMemo(
-    () => (scope ? scoped.filter((t) => matchesFilters(t, filters)).length : 0),
-    [scope, scoped, filters],
+    () =>
+      scope
+        ? MATCH[view].count(scoped.filter((t) => matchesFilters(t, filters)))
+        : 0,
+    [scope, scoped, filters, view],
   );
 
   const views: Record<View, () => ReactNode> = {
@@ -372,6 +391,7 @@ export const App = () => {
                     scope={scope}
                     onScope={onScope}
                     matching={matching}
+                    noun={MATCH[view].noun}
                     count={activeCount(specs, filters)}
                     deposit={view === "overview"}
                     toggles={view !== "subscriptions"}
