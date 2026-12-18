@@ -77,7 +77,8 @@ const THEME_ICONS = {
 };
 
 const ACTIVE = "[data-active=true]";
-const SLID = "data-active:bg-transparent";
+const SLID =
+  "data-active:bg-transparent hover:bg-sidebar-accent/50 active:bg-sidebar-accent/50";
 
 const SlideMenu = ({
   active,
@@ -196,9 +197,7 @@ export const AppSidebar = ({
                         isActive={sections.active === s.id}
                         className={SLID}
                         onClick={() => {
-                          document
-                            .getElementById(s.id)
-                            ?.scrollIntoView({ behavior: "smooth" });
+                          sections.go(s.id);
                           close();
                         }}
                       >

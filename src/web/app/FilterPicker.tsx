@@ -304,23 +304,25 @@ export const PickerList = ({
       className="min-h-0 flex-1 rounded-none!"
     >
       {people && (
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          value={kind}
-          onValueChange={(v) => {
-            if (!v) return;
-            setKind(v as Kind);
-            setLimit(PAGE);
-          }}
-          className="w-full p-1 pb-0 *:flex-1"
-        >
-          <ToggleGroupItem value="all">All</ToggleGroupItem>
-          <ToggleGroupItem value="people">People</ToggleGroupItem>
-          <ToggleGroupItem value="business">Businesses</ToggleGroupItem>
-        </ToggleGroup>
+        <div className="p-1 pb-0">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            value={kind}
+            onValueChange={(v) => {
+              if (!v) return;
+              setKind(v as Kind);
+              setLimit(PAGE);
+            }}
+            className="w-full *:flex-1"
+          >
+            <ToggleGroupItem value="all">All</ToggleGroupItem>
+            <ToggleGroupItem value="people">People</ToggleGroupItem>
+            <ToggleGroupItem value="business">Businesses</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
       )}
       <CommandInput
         autoFocus={fine()}
