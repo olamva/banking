@@ -1,0 +1,17 @@
+{
+  "bump": "minor",
+  "highlights": [
+    {
+      "title": "A Budgets page",
+      "detail": "See each category against a monthly target that the app suggests from your usual month.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Targets that fit your income",
+      "detail": "Flexible targets shrink together when they pass your average income. Set any target yourself.",
+      "area": "app",
+      "kind": "new"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { THEMES, setTheme, type Theme } from "./data.ts";
 import type { View } from "./FilterBar.tsx";
 import {
   AccountIcon,
+  BudgetIcon,
   DarkThemeIcon,
   DashboardIcon,
   Icon,
@@ -58,6 +59,7 @@ export const VIEW_LABEL: Record<View, string> = {
   accounts: "Accounts",
   items: "Items",
   recurring: "Recurring",
+  budgets: "Budgets",
   settings: "Settings",
 };
 
@@ -67,6 +69,7 @@ export const VIEWS: [View, typeof DashboardIcon][] = [
   ["accounts", AccountIcon],
   ["items", ItemsIcon],
   ["recurring", RecurringIcon],
+  ["budgets", BudgetIcon],
   ["settings", SettingsIcon],
 ];
 

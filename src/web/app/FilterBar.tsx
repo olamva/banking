@@ -21,7 +21,13 @@ import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group.tsx";
 import { cn } from "./ui/utils.ts";
 
 export type View =
-  "transactions" | "overview" | "accounts" | "items" | "recurring" | "settings";
+  | "transactions"
+  | "overview"
+  | "accounts"
+  | "items"
+  | "recurring"
+  | "budgets"
+  | "settings";
 
 interface SwitchFieldProps {
   label: string;

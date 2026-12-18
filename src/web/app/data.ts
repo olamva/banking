@@ -199,7 +199,7 @@ const NO_RULES: RuleMap = {};
 
 export const mapRules = (
   rules: RulesApi,
-  file: "items" | "item-categories" | "branches" | "logos",
+  file: "items" | "item-categories" | "branches" | "logos" | "budgets",
 ): RuleMap => (rules.data?.files[file] as RuleMap | undefined) ?? NO_RULES;
 
 const changedFile = (

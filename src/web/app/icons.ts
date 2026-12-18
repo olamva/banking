@@ -42,6 +42,7 @@ export { PieChartIcon as CategoryIcon } from "@hugeicons/core-free-icons";
 export { RepeatIcon as RecurringIcon } from "@hugeicons/core-free-icons";
 export { Store01Icon as CounterpartyIcon } from "@hugeicons/core-free-icons";
 export { Wallet01Icon as AccountIcon } from "@hugeicons/core-free-icons";
+export { Calculator01Icon as BudgetIcon } from "@hugeicons/core-free-icons";
 export { CreditCardIcon as CardIcon } from "@hugeicons/core-free-icons";
 export { MoneyReceive01Icon as RefundIcon } from "@hugeicons/core-free-icons";
 

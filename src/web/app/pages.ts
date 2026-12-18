@@ -54,6 +54,20 @@ export const PAGE: Record<View, Page> = {
     toggles: false,
     deposit: false,
   },
+  budgets: {
+    hidden: new Set([
+      "categories",
+      "merchants",
+      "items",
+      "kinds",
+      "countries",
+      "recurring",
+    ]),
+    search: null,
+    period: true,
+    toggles: false,
+    deposit: false,
+  },
   settings: {
     hidden: new Set(),
     search: null,
