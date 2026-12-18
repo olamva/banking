@@ -81,7 +81,7 @@ const NO_AXES = new Set<Axis>();
 const HIDDEN_AXES: Record<View, ReadonlySet<Axis>> = {
   transactions: NO_AXES,
   overview: NO_AXES,
-  subscriptions: new Set<Axis>(["items", "kinds"]),
+  recurring: new Set<Axis>(["items", "kinds"]),
   settings: NO_AXES,
 };
 
@@ -92,7 +92,7 @@ const ROWS = {
 const MATCH: Record<View, typeof ROWS> = {
   transactions: ROWS,
   overview: ROWS,
-  subscriptions: {
+  recurring: {
     noun: "payee",
     count: (hits) =>
       new Set(hits.filter((t) => t.recurring).map(merchantOf)).size,
@@ -103,7 +103,7 @@ const MATCH: Record<View, typeof ROWS> = {
 const SEARCH_HINT: Record<View, string> = {
   transactions: "Search merchants and items",
   overview: "Search merchants and items",
-  subscriptions: "Search subscriptions and bills",
+  recurring: "Search subscriptions and bills",
   settings: "Search merchants and items",
 };
 const NO_BALANCES: Balance[] = [];
@@ -248,7 +248,7 @@ export const App = () => {
     () => txns.filter((t) => inRange(t, p.from, p.to)),
     [txns, p],
   );
-  const scoped = view === "subscriptions" ? txns : inPeriod;
+  const scoped = view === "recurring" ? txns : inPeriod;
   const options = useFilterOptions(scoped, filters, names, kindRules);
   const specs = axisSpecs(options).filter(
     (s) => !HIDDEN_AXES[view].has(s.axis),
@@ -288,7 +288,7 @@ export const App = () => {
         balances={<Balances txns={loaded} anchors={balances} period={p} />}
       />
     ),
-    subscriptions: () => (
+    recurring: () => (
       <SubscriptionsView
         txns={txns}
         logos={mapRules(saved, "logos")}
@@ -367,7 +367,7 @@ export const App = () => {
                 <RuleSearch file={ruleFile} find={find} onFind={setFind} />
               ) : (
                 <>
-                  {view !== "subscriptions" && (
+                  {view !== "recurring" && (
                     <PeriodPicker
                       months={months}
                       years={years}
@@ -394,7 +394,7 @@ export const App = () => {
                     noun={MATCH[view].noun}
                     count={activeCount(specs, filters)}
                     deposit={view === "overview"}
-                    toggles={view !== "subscriptions"}
+                    toggles={view !== "recurring"}
                     group={editing}
                     groups={groupLabels(specs, filters, editing)}
                     onGroup={setEditing}

@@ -50,14 +50,14 @@ import {
 export const VIEW_LABEL: Record<View, string> = {
   transactions: "Transactions",
   overview: "Overview",
-  subscriptions: "Recurring",
+  recurring: "Recurring",
   settings: "Settings",
 };
 
 export const VIEWS: [View, typeof DashboardIcon][] = [
   ["transactions", TransactionsIcon],
   ["overview", DashboardIcon],
-  ["subscriptions", RecurringIcon],
+  ["recurring", RecurringIcon],
   ["settings", SettingsIcon],
 ];
 

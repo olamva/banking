@@ -20,7 +20,7 @@ import { Switch } from "./ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group.tsx";
 import { cn } from "./ui/utils.ts";
 
-export type View = "transactions" | "overview" | "subscriptions" | "settings";
+export type View = "transactions" | "overview" | "recurring" | "settings";
 
 interface SwitchFieldProps {
   label: string;
