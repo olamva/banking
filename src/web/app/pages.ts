@@ -47,9 +47,9 @@ export const PAGE: Record<View, Page> = {
     toggles: false,
     deposit: true,
   },
-  subscriptions: {
+  recurring: {
     hidden: new Set(["items", "kinds"]),
-    search: "Search merchants",
+    search: "Search subscriptions and bills",
     period: false,
     toggles: false,
     deposit: false,

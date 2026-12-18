@@ -57,7 +57,7 @@ export const VIEW_LABEL: Record<View, string> = {
   overview: "Overview",
   accounts: "Accounts",
   items: "Items",
-  subscriptions: "Subscriptions",
+  recurring: "Recurring",
   settings: "Settings",
 };
 
@@ -66,7 +66,7 @@ export const VIEWS: [View, typeof DashboardIcon][] = [
   ["overview", DashboardIcon],
   ["accounts", AccountIcon],
   ["items", ItemsIcon],
-  ["subscriptions", RecurringIcon],
+  ["recurring", RecurringIcon],
   ["settings", SettingsIcon],
 ];
 

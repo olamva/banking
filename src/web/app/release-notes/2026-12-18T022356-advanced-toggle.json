@@ -1,0 +1,11 @@
+{
+  "bump": "patch",
+  "highlights": [
+    {
+      "title": "Neater Advanced row",
+      "detail": "The Advanced toggle in a transaction is a row that aligns with the fields above it.",
+      "area": "transactions",
+      "kind": "improved"
+    }
+  ]
+}

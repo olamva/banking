@@ -293,6 +293,7 @@ interface FilterPanelProps {
   scope: Scope;
   onScope: (scope: Scope | null) => void;
   matching: number;
+  noun: string;
   active: boolean;
   deposit: boolean;
   toggles: boolean;
@@ -331,6 +332,7 @@ export const FilterPanel = ({
   scope,
   onScope,
   matching,
+  noun,
   active,
   deposit,
   toggles,
@@ -453,8 +455,7 @@ export const FilterPanel = ({
             aria-live="polite"
             className="mr-auto text-xs text-muted-foreground tabular-nums"
           >
-            {plural(matching, "transaction")}{" "}
-            {matching === 1 ? "matches" : "match"}
+            {plural(matching, noun)} {matching === 1 ? "matches" : "match"}
           </span>
           {active && (
             <Button

@@ -16,18 +16,27 @@ import { matchesFilters, todayOslo, type Filters } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Caret, Empty, Note, Panel, StatTile } from "./Cards.tsx";
 import { ChoiceToggle } from "./ChoiceToggle.tsx";
-import { fmtDate, fmtMonth, fmtNOK, fmtShortDate } from "./format.ts";
+import { fmtMonth, fmtNOK, fmtShortDate } from "./format.ts";
 import {
   CalendarIcon,
   Icon,
   InfoIcon,
+  PendingIcon,
   NextIcon,
   PrevIcon,
   RecurringIcon,
   WarningIcon,
 } from "./icons.ts";
-import { Calendar, MonthList } from "./SubscriptionCalendar.tsx";
-import { ItemRow, sum, whenText } from "./SubscriptionParts.tsx";
+import { Calendar, MonthList, UpcomingList } from "./SubscriptionCalendar.tsx";
+import {
+  approx,
+  daysUntil,
+  ItemRow,
+  LogoSites,
+  nearDate,
+  sum,
+  whenText,
+} from "./SubscriptionParts.tsx";
 import { Detail } from "./SubscriptionSheet.tsx";
 import { Button } from "./ui/button.tsx";
 import { ButtonGroup } from "./ui/button-group.tsx";
@@ -38,6 +47,7 @@ import {
 } from "./ui/collapsible.tsx";
 
 const UPCOMING_DAYS = 30;
+const SOON_DAYS = 7;
 const STALE_DAYS = 3;
 const CHANGE_DAYS = 90;
 const RENEWALS = new Set<Cadence>([
@@ -47,18 +57,6 @@ const RENEWALS = new Set<Cadence>([
   "seasonal",
 ]);
 const monthOf = (date: string) => date.slice(0, 7);
-
-type Order = "next" | "cost";
-const ORDER_LABEL: Record<Order, string> = {
-  next: "Next charge",
-  cost: "Cost",
-};
-
-const ORDERS: Record<Order, (a: Recurring, b: Recurring) => number> = {
-  next: (a, b) =>
-    (a.next ?? "9999").localeCompare(b.next ?? "9999") || b.monthly - a.monthly,
-  cost: (a, b) => b.monthly - a.monthly,
-};
 
 type Mode = "upcoming" | "calendar";
 const MODE_LABEL: Record<Mode, string> = {
@@ -85,6 +83,7 @@ const monthly = (list: Recurring[]) =>
 
 interface SubscriptionsViewProps {
   txns: Categorized[];
+  logos: Record<string, string>;
   filters: Filters;
   onTransactions: (name: string) => void;
   onNot: (txn: Categorized) => void;
@@ -92,6 +91,7 @@ interface SubscriptionsViewProps {
 
 export const SubscriptionsView = ({
   txns,
+  logos,
   filters,
   onTransactions,
   onNot,
@@ -107,21 +107,22 @@ export const SubscriptionsView = ({
   }, [found, filters]);
   const [mode, setMode] = useState<Mode>("upcoming");
   const [month, setMonth] = useState(monthOf(today));
-  const [order, setOrder] = useState<Order>("next");
   const [open, setOpen] = useState<string | null>(null);
   const [stoppedOpen, setStoppedOpen] = useState(false);
 
   if (found.length === 0)
     return (
       <Empty>
-        No subscriptions yet. Mark a transaction as a subscription to track it
-        here.
+        No subscriptions or bills yet. Mark a transaction as a subscription to
+        add one.
       </Empty>
     );
   if (items.length === 0)
     return <Empty>No subscriptions or bills match the filters.</Empty>;
 
-  const active = items.filter((i) => i.active).sort(ORDERS[order]);
+  const active = items
+    .filter((i) => i.active)
+    .sort((a, b) => b.monthly - a.monthly);
   const stopped = items
     .filter((i) => !i.active)
     .sort((a, b) => b.last.localeCompare(a.last));
@@ -142,6 +143,20 @@ export const SubscriptionsView = ({
   const changes = active.filter(
     (i) => i.change && i.change.date >= addDays(asOf, -CHANGE_DAYS),
   );
+  const cut = addDays(today, SOON_DAYS);
+  const upcoming: [string, Due[], string][] = [
+    [
+      `Next ${SOON_DAYS} days`,
+      [...late, ...soon.filter((d) => d.date <= cut)],
+      `No charges in the next ${SOON_DAYS} days.`,
+    ],
+    [
+      `In ${SOON_DAYS + 1} to ${UPCOMING_DAYS} days`,
+      soon.filter((d) => d.date > cut),
+      `No charges in ${SOON_DAYS + 1} to ${UPCOMING_DAYS} days.`,
+    ],
+  ];
+  const ahead = [...late, ...soon];
   const renewals = soon.filter((d) => RENEWALS.has(d.item.cadence));
   const entries = monthEntries(items, month, asOf);
   const paid = sum(entries.filter((e) => e.state === "paid"));
@@ -154,7 +169,7 @@ export const SubscriptionsView = ({
   const openItem = (i: Recurring) => setOpen(i.name);
 
   return (
-    <>
+    <LogoSites.Provider value={logos}>
       <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-x-10 gap-y-5 max-sm:grid-cols-2">
         <StatTile
           label="Per month"
@@ -163,10 +178,10 @@ export const SubscriptionsView = ({
         />
         <StatTile
           label={`Next ${UPCOMING_DAYS} days`}
-          value={fmtNOK(sum(soon))}
+          value={fmtNOK(sum(ahead))}
           sub={[
-            soon.length === 1 ? "1 charge" : `${soon.length} charges`,
-            late.length ? `${late.length} late` : "",
+            ahead.length === 1 ? "1 charge" : `${ahead.length} charges`,
+            late.length ? `${late.length} not posted` : "",
           ]
             .filter(Boolean)
             .join(", ")}
@@ -197,8 +212,11 @@ export const SubscriptionsView = ({
               icon={CalendarIcon}
               className="text-foreground"
             >
-              {d.item.name} renews {whenText(d.date, today)}, on{" "}
-              {fmtShortDate(d.date)}, for {fmtNOK(d.amount)}.
+              {d.item.name} {d.item.kind === "bill" ? "is due" : "renews"}{" "}
+              {daysUntil(d.date, today) > 1
+                ? `on ${nearDate(d.date, today)}`
+                : whenText(d.date, today)}
+              , {approx(d.item)}.
             </Note>
           ))}
         </div>
@@ -206,8 +224,8 @@ export const SubscriptionsView = ({
 
       {asOf < addDays(today, -STALE_DAYS) && (
         <Note icon={InfoIcon} className="-mt-4 mb-8">
-          The bank data ends on {fmtDate(asOf)}. Refresh to see the charges
-          after that date.
+          Transactions end on {fmtShortDate(asOf)}. Refresh to check for newer
+          charges.
         </Note>
       )}
 
@@ -219,7 +237,7 @@ export const SubscriptionsView = ({
             mode === "calendar"
               ? [
                   paid ? `${fmtNOK(paid)} paid` : "",
-                  left ? `${fmtNOK(left)} still to come` : "",
+                  left ? `${fmtNOK(left)} left` : "",
                 ]
                   .filter(Boolean)
                   .join(", ")
@@ -263,20 +281,31 @@ export const SubscriptionsView = ({
                 value={mode}
                 offered={["upcoming", "calendar"]}
                 labels={MODE_LABEL}
-                name="Show"
+                name="Charges view"
                 onChange={setMode}
               />
             </div>
           }
         >
           {mode === "upcoming" ? (
-            <MonthList
-              entries={[...late, ...soon]}
-              today={today}
-              empty={`No charges in the next ${UPCOMING_DAYS} days.`}
-              relative
-              onOpen={openItem}
-            />
+            <div className="space-y-6">
+              {upcoming.map(([title, list, empty]) => (
+                <section key={title}>
+                  <h3 className="mb-2 flex justify-between gap-3 text-sm font-medium">
+                    <span>{title}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {fmtNOK(sum(list))}
+                    </span>
+                  </h3>
+                  <UpcomingList
+                    entries={list}
+                    today={today}
+                    empty={empty}
+                    onOpen={openItem}
+                  />
+                </section>
+              ))}
+            </div>
           ) : (
             <div className="@container">
               <div className="grid gap-x-10 gap-y-6 @xl:grid-cols-2">
@@ -284,7 +313,7 @@ export const SubscriptionsView = ({
                 <MonthList
                   entries={entries}
                   today={today}
-                  empty="No charges this month."
+                  empty={`No charges in ${fmtMonth(month)}.`}
                   onOpen={openItem}
                 />
               </div>
@@ -292,19 +321,10 @@ export const SubscriptionsView = ({
           )}
         </Panel>
 
-        <Panel
-          title="Active"
-          icon={RecurringIcon}
-          action={
-            <ChoiceToggle
-              value={order}
-              offered={["next", "cost"]}
-              labels={ORDER_LABEL}
-              name="Sort by"
-              onChange={setOrder}
-            />
-          }
-        >
+        <Panel title="Active" icon={RecurringIcon}>
+          {active.length === 0 && (
+            <Empty>No active subscriptions or bills.</Empty>
+          )}
           <div className="space-y-4">
             {groups.map(
               ([kind, list]) =>
@@ -331,44 +351,55 @@ export const SubscriptionsView = ({
       </div>
 
       {stopped.length > 0 && (
-        <Collapsible
-          open={stoppedOpen}
-          onOpenChange={setStoppedOpen}
-          className="mt-8 border-t pt-4"
-        >
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="-ml-2">
-              <Caret open={stoppedOpen} />
-              Stopped ({stopped.length})
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <p className="mt-1 mb-2 text-xs text-muted-foreground">
-              No charge came on the expected date. A new charge makes one active
-              again.
-            </p>
-            <ul>
-              {stopped.map((item) => (
-                <ItemRow
-                  key={item.name}
-                  item={item}
-                  today={today}
-                  onOpen={openItem}
-                />
-              ))}
-            </ul>
-          </CollapsibleContent>
+        <Collapsible open={stoppedOpen} onOpenChange={setStoppedOpen}>
+          <Panel
+            className="mt-8"
+            icon={PendingIcon}
+            info="No charge came for longer than the usual gap. A new charge moves the item back to Active."
+            title={
+              <>
+                Inactive
+                <span className="text-muted-foreground">{stopped.length}</span>
+              </>
+            }
+            action={
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-my-1 -mr-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted"
+                >
+                  {stoppedOpen ? "Hide" : "Show"}
+                  <Caret open={stoppedOpen} />
+                </Button>
+              </CollapsibleTrigger>
+            }
+          >
+            <CollapsibleContent>
+              <ul>
+                {stopped.map((item) => (
+                  <ItemRow
+                    key={item.name}
+                    item={item}
+                    today={today}
+                    onOpen={openItem}
+                  />
+                ))}
+              </ul>
+            </CollapsibleContent>
+          </Panel>
         </Collapsible>
       )}
 
       {shown && (
         <Detail
           item={shown}
+          today={today}
           onClose={() => setOpen(null)}
           onTransactions={onTransactions}
           onNot={onNot}
         />
       )}
-    </>
+    </LogoSites.Provider>
   );
 };

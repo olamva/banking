@@ -23,6 +23,7 @@ import {
   groupAt,
   inRange,
   matchesFilters,
+  merchantOf,
   period,
   pruneGroups,
   searchAsItem,
@@ -79,6 +80,18 @@ import { GRAINS, readUrl, writeUrl, type Grain } from "./url.ts";
 
 const NO_TXNS: Categorized[] = [];
 
+const ROWS = {
+  noun: "transaction",
+  count: (hits: Categorized[]) => hits.length,
+};
+const MATCH: Partial<Record<View, typeof ROWS>> = {
+  recurring: {
+    noun: "payee",
+    count: (hits) =>
+      new Set(hits.filter((t) => t.recurring).map(merchantOf)).size,
+  },
+};
+const matchOf = (view: View) => MATCH[view] ?? ROWS;
 const NO_BALANCES: Balance[] = [];
 
 const useNoteToast = (note: string | null, bad: boolean) =>
@@ -230,14 +243,17 @@ export const App = () => {
         : NO_TXNS,
     [txns, p],
   );
-  const scoped = view === "subscriptions" ? txns : inPeriod;
+  const scoped = view === "recurring" ? txns : inPeriod;
   const options = useFilterOptions(scoped, filters, names, kindRules);
   const specs = axisSpecs(options).filter(
     (s) => !PAGE[view].hidden.has(s.axis),
   );
   const matching = useMemo(
-    () => (scope ? scoped.filter((t) => matchesFilters(t, filters)).length : 0),
-    [scope, scoped, filters],
+    () =>
+      scope
+        ? matchOf(view).count(scoped.filter((t) => matchesFilters(t, filters)))
+        : 0,
+    [scope, scoped, filters, view],
   );
 
   const views: Record<View, () => ReactNode> = {
@@ -287,9 +303,10 @@ export const App = () => {
         onFilters={setFilters}
       />
     ),
-    subscriptions: () => (
+    recurring: () => (
       <SubscriptionsView
         txns={txns}
+        logos={mapRules(saved, "logos")}
         filters={filters}
         onTransactions={(name) => {
           setFilters((f) => ({ ...clearFilters(f), merchants: [name] }));
@@ -390,6 +407,7 @@ export const App = () => {
                     scope={scope}
                     onScope={onScope}
                     matching={matching}
+                    noun={matchOf(view).noun}
                     count={activeCount(specs, filters)}
                     deposit={PAGE[view].deposit}
                     toggles={PAGE[view].toggles}

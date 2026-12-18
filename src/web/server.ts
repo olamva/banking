@@ -26,6 +26,7 @@ import {
   visit,
 } from "./api.ts";
 import { connectRoute } from "./connect.ts";
+import { LOGO_HEADERS, logoRoute } from "./logos.ts";
 
 const DIST = resolve(import.meta.dirname, "../../data/dist");
 
@@ -281,6 +282,19 @@ export const server = createServer(async (req, res) => {
   );
   if (a) {
     send(res, a.status, JSON_TYPE, a.body, coding(req, JSON_TYPE));
+    return;
+  }
+
+  const picture = logoRoute(path, url.searchParams);
+  if (picture) {
+    picture.then((p) => {
+      res.writeHead(p.status, {
+        ...SECURITY,
+        ...LOGO_HEADERS,
+        "Content-Type": p.type,
+      });
+      res.end(p.body);
+    });
     return;
   }
 

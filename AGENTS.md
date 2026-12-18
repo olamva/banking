@@ -1,6 +1,7 @@
 # banking
 
 This repository serves one user.
+Do not keep old URLs, parameters or names working after a rename. Rename them everywhere.
 
 ## Complete the work
 
