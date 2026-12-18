@@ -11,15 +11,16 @@ import {
   filteredPurchases,
   keepsItemsOnly,
   type Filters,
+  type Period,
 } from "../../core/select.ts";
-import { plural } from "../../core/plural.ts";
 import type { Categorized } from "../../core/types.ts";
-import { Empty, InfoTip, Panel } from "./Cards.tsx";
+import { CARD_GRID, Empty, Panel, Section } from "./Cards.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { HorizontalBars, type BarItem } from "./Charts.tsx";
 import { mapRules, type RulesApi } from "./data.ts";
 import { fmtNOK, fmtNOKExact, fmtPct, fmtShortDate } from "./format.ts";
-import { CategoryIcon, ChangesIcon, Icon, ItemsIcon } from "./icons.ts";
+import { CategoryIcon, CounterpartyIcon, ItemsIcon } from "./icons.ts";
+import { ItemTiles, SpendChart, storeBars } from "./ItemCharts.tsx";
 import { SwitchField } from "./FilterBar.tsx";
 import {
   fmtGap,
@@ -30,7 +31,6 @@ import {
   itemSummary,
 } from "./ItemSheet.tsx";
 import { Button } from "./ui/button.tsx";
-import { cn } from "./ui/utils.ts";
 
 const MIN_SWING = 0.05;
 
@@ -115,20 +115,20 @@ const Swings = ({ title, items, onPick }: SwingsProps) => (
 
 interface ItemsProps {
   rows: Categorized[];
+  previous: Categorized[];
+  period: Period;
   filters: Filters;
   rules: RulesApi;
   onFilters: (filters: Filters) => void;
-  grid: string;
-  className?: string;
 }
 
 export const Items = ({
   rows,
+  previous,
+  period: p,
   filters,
   rules,
   onFilters,
-  grid,
-  className,
 }: ItemsProps) => {
   const search = useDeferredValue(filters.search).toLowerCase();
   const words = search.replace(/(\d),(\d)/g, "$1.$2").split(/\s+/);
@@ -142,6 +142,13 @@ export const Items = ({
     [rows, filters, search, names, categories],
   );
   const whole = useMemo(() => itemsOf(purchases), [purchases]);
+  const before = useMemo(
+    () =>
+      itemsOf(
+        filteredPurchases(previous, { ...filters, search }, names, categories),
+      ),
+    [previous, filters, search, names, categories],
+  );
   const items = useMemo(
     () => (bySize ? itemsOf(purchases, true) : whole),
     [purchases, bySize, whole],
@@ -209,7 +216,7 @@ export const Items = ({
       {i.name}
       {i.sizes.length > 0 && (
         <span className="text-muted-foreground">
-          {" · "}
+          {", "}
           {i.sizes.length > 1 ? `${i.sizes.length} sizes` : i.sizes[0]}
         </span>
       )}
@@ -229,18 +236,17 @@ export const Items = ({
     .toSorted((a, b) => a.change! - b.change!);
 
   const bars = categoryBars(kept);
-  const bought = kept.reduce((n, i) => n + i.count, 0);
-  const receipts = new Set(
-    kept.flatMap((i) => i.purchases.map((p) => p.receipt)),
-  ).size;
 
-  if (items.length === 0) return null;
+  if (items.length === 0)
+    return <Empty>No items from receipts match the period and filters.</Empty>;
+
+  const stores = storeBars(kept, rows);
 
   const named = keepsItemsOnly(filters) && whole.length <= filters.items.length;
   const lone = keepsItemsOnly(filters) && whole.length === 1 ? whole[0]! : null;
   if (lone)
     return (
-      <section className={className}>
+      <section>
         <Panel
           title={lone.name}
           icon={ItemsIcon}
@@ -266,80 +272,74 @@ export const Items = ({
     );
 
   return (
-    <section className={className}>
-      <div className="mb-5">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Icon icon={ItemsIcon} size={16} className="text-muted-foreground" />
-          Items from receipts
-          <InfoTip label="About items from receipts">
-            Items come from receipts with item lines. The category comes from
-            the product group on a REMA receipt, or from a rule in Item
-            categories. Select an item to see each purchase, its price over time
-            and its receipt, or to rename it.
-          </InfoTip>
-        </h2>
-        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-          {plural(receipts, "receipt")} · {plural(bought, "purchase")}
-          {!named && ` · ${fmtNOK(kept.reduce((n, i) => n + i.spent, 0))}`}
-          {oneKind && ` · ${oneKind}`}
-        </p>
-      </div>
-      {open && (
-        <ItemSheet
-          key={open.key}
-          item={open}
-          names={items.map((i) => i.name)}
-          rules={rules}
-          onRename={(name) =>
-            setPicked(open.key.replace(/^[^\n]*/, () => nameKey(name)))
-          }
-          onClose={() => setPicked(null)}
+    <>
+      <Section title="Summary">
+        <ItemTiles
+          kept={kept}
+          before={before.filter(keep)}
+          vsLabel={p.prev?.label}
         />
-      )}
-      {!named && (bars.length > 1 || swings.length > 0) && (
-        <div className={cn(grid, "mb-8")}>
-          {bars.length > 1 && (
-            <Panel
-              title="Spending by item category"
-              icon={CategoryIcon}
-              description="Select a category to show only its items."
-            >
-              <HorizontalBars
-                items={bars}
-                onPick={pickKind}
-                onPickSub={pickKind}
-              />
-            </Panel>
-          )}
-          {swings.length > 0 && (
-            <Panel
-              title="Biggest price changes"
-              icon={ChangesIcon}
-              description="The latest price against the usual price."
-              info="The usual price is the median of earlier purchases of the same size. Both prices are shelf prices, so discounts at checkout, such as app offers, do not count. Changes under 5% are left out."
-            >
-              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                <Swings
-                  title="Cheaper now"
-                  items={swings.filter((i) => i.change! < 0).slice(0, 5)}
-                  onPick={setPicked}
+        <SpendChart items={kept} rows={rows} period={p} />
+      </Section>
+      {!named && (bars.length > 1 || stores.length > 1) && (
+        <Section title="Breakdown">
+          <div className={CARD_GRID}>
+            {bars.length > 1 && (
+              <Panel
+                title="Categories"
+                icon={CategoryIcon}
+                description="Select a category to show only its items."
+              >
+                <HorizontalBars
+                  items={bars}
+                  onPick={pickKind}
+                  onPickSub={pickKind}
                 />
-                <Swings
-                  title="More expensive now"
-                  items={swings
-                    .filter((i) => i.change! > 0)
-                    .toReversed()
-                    .slice(0, 5)}
-                  onPick={setPicked}
+              </Panel>
+            )}
+            {stores.length > 1 && (
+              <Panel
+                title="Stores"
+                icon={CounterpartyIcon}
+                description="Select a store to show only its items."
+              >
+                <HorizontalBars
+                  items={stores}
+                  onPick={(store, exclude) =>
+                    onFilters(cycleFilter(filters, "merchants", store, exclude))
+                  }
                 />
-              </div>
-            </Panel>
-          )}
-        </div>
+              </Panel>
+            )}
+          </div>
+        </Section>
       )}
-      <Panel
-        title="Bought items"
-        icon={ItemsIcon}
+      {!named && swings.length > 0 && (
+        <Section
+          title="Price changes"
+          description="The latest price against the usual price."
+          info="The usual price is the median of earlier purchases of the same size. Both prices are shelf prices, so discounts at checkout, such as app offers, do not count. Changes under 5% are left out."
+        >
+          <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
+            <Swings
+              title="Cheaper now"
+              items={swings.filter((i) => i.change! < 0).slice(0, 5)}
+              onPick={setPicked}
+            />
+            <Swings
+              title="More expensive now"
+              items={swings
+                .filter((i) => i.change! > 0)
+                .toReversed()
+                .slice(0, 5)}
+              onPick={setPicked}
+            />
+          </div>
+        </Section>
+      )}
+      <Section
+        title="All items"
+        info="Items come from receipts with item lines. The category comes from the product group on a REMA receipt, or from a rule in Item categories. Select an item to see each purchase, its price over time and its receipt, or to rename it."
         action={
           <SwitchField
             label="Split by size"
@@ -365,7 +365,19 @@ export const Items = ({
             }
           />
         )}
-      </Panel>
-    </section>
+      </Section>
+      {open && (
+        <ItemSheet
+          key={open.key}
+          item={open}
+          names={items.map((i) => i.name)}
+          rules={rules}
+          onRename={(name) =>
+            setPicked(open.key.replace(/^[^\n]*/, () => nameKey(name)))
+          }
+          onClose={() => setPicked(null)}
+        />
+      )}
+    </>
   );
 };

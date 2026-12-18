@@ -121,6 +121,42 @@ interface PanelProps {
   children: ReactNode;
 }
 
+interface SectionProps {
+  title: string;
+  description?: ReactNode;
+  info?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+export const Section = ({
+  title,
+  description,
+  info,
+  action,
+  children,
+}: SectionProps) => (
+  <section
+    id={`section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+    data-section={title}
+    className="mt-14 min-w-0 scroll-mt-20 first:mt-0"
+  >
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h2 className="flex items-center gap-1 text-lg font-semibold tracking-tight">
+          {title}
+          {info && <InfoTip label={`About ${title}`}>{info}</InfoTip>}
+        </h2>
+        {description && (
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+        )}
+      </div>
+      {action}
+    </div>
+    {children}
+  </section>
+);
+
 export const Panel = ({
   title,
   icon,
@@ -236,3 +272,6 @@ export const StatTile = ({
     )}
   </div>
 );
+
+export const CARD_GRID =
+  "grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-x-10 gap-y-8 [&>*:last-child:nth-child(odd)]:col-span-full";

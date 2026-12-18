@@ -1,6 +1,5 @@
-import { Fragment } from "react";
 import { visibleDeltas } from "../../core/stats.ts";
-import { Panel } from "./Cards.tsx";
+import { Panel, Section } from "./Cards.tsx";
 import { DivergingBars, HorizontalBars } from "./Charts.tsx";
 import { categoryLabel, subcategoryLabel } from "./format.ts";
 import {
@@ -85,53 +84,46 @@ export const Breakdowns = ({
     { tone: "income", side: "Income", cats: inCats, cps: inCps },
   ] as const;
 
-  return (
-    <>
-      <div className={grid}>
-        {sides.map(({ tone, side, cats, cps }) => (
-          // A fragment adds no DOM child, so the grid still counts the cards.
-          <Fragment key={tone}>
-            {!single &&
-              (cats.length >= minBars ||
-                (cats[0]?.subs.length ?? 0) >= minBars) && (
-                <Panel title={`${side} by category`} icon={CategoryIcon}>
-                  <HorizontalBars
-                    items={cats}
-                    onPick={onCategory}
-                    onPickSub={onSubcategory}
-                    tone={tone}
-                  />
-                </Panel>
-              )}
-
-            {tone === "spend" && !single && deltas.length >= minBars && (
-              <Panel title={`Biggest changes vs ${vsLabel}`} icon={ChangesIcon}>
-                <DivergingBars deltas={deltas} onPick={onCategory} />
-              </Panel>
-            )}
-
-            {cps.length >= minBars && (
-              <Panel title={`${side} by merchant`} icon={CounterpartyIcon}>
-                <HorizontalBars items={cps} onPick={onMerchant} tone={tone} />
-              </Panel>
-            )}
-
-            {tone === "spend" && refunds.length >= minBars && (
-              <Panel
-                title="Refunds by merchant"
-                icon={RefundIcon}
-                description="Money back that lowers spending in its category."
-              >
-                <HorizontalBars
-                  items={refunds}
-                  onPick={onMerchant}
-                  tone="income"
-                />
-              </Panel>
-            )}
-          </Fragment>
-        ))}
-      </div>
-    </>
-  );
+  return sides.map(({ tone, side, cats, cps }) => {
+    const panels = [
+      !single &&
+        (cats.length >= minBars || (cats[0]?.subs.length ?? 0) >= minBars) && (
+          <Panel key="categories" title="By category" icon={CategoryIcon}>
+            <HorizontalBars
+              items={cats}
+              onPick={onCategory}
+              onPickSub={onSubcategory}
+              tone={tone}
+            />
+          </Panel>
+        ),
+      tone === "spend" && !single && deltas.length >= minBars && (
+        <Panel key="changes" title={`Changes vs ${vsLabel}`} icon={ChangesIcon}>
+          <DivergingBars deltas={deltas} onPick={onCategory} />
+        </Panel>
+      ),
+      cps.length >= minBars && (
+        <Panel key="merchants" title="By merchant" icon={CounterpartyIcon}>
+          <HorizontalBars items={cps} onPick={onMerchant} tone={tone} />
+        </Panel>
+      ),
+      tone === "spend" && refunds.length >= minBars && (
+        <Panel
+          key="refunds"
+          title="Refunds"
+          icon={RefundIcon}
+          description="Money back that lowers spending in its category."
+        >
+          <HorizontalBars items={refunds} onPick={onMerchant} tone="income" />
+        </Panel>
+      ),
+    ].filter(Boolean);
+    return (
+      panels.length > 0 && (
+        <Section key={tone} title={side}>
+          <div className={grid}>{panels}</div>
+        </Section>
+      )
+    );
+  });
 };

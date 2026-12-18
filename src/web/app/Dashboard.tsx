@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   groupsOf,
   inRange,
@@ -24,7 +23,7 @@ import {
 } from "../../core/stats.ts";
 import type { Categorized } from "../../core/types.ts";
 import { Breakdowns } from "./Breakdowns.tsx";
-import { NoMatches, Panel } from "./Cards.tsx";
+import { CARD_GRID, NoMatches, Panel, Section } from "./Cards.tsx";
 import {
   GRAIN_LABEL,
   GRAIN_SUFFIX,
@@ -33,7 +32,6 @@ import {
   useChartGroup,
 } from "./chartGroup.ts";
 import { mapRules, type RulesApi } from "./data.ts";
-import { Items } from "./Items.tsx";
 import { grossRows, onePerson, personView } from "./person.ts";
 import type { SetFilters } from "./pick.ts";
 import { SpendLines } from "./SpendLines.tsx";
@@ -43,9 +41,6 @@ import { ChoiceToggle } from "./ChoiceToggle.tsx";
 import { ExcludedInfo, NothingCounted } from "./Excluded.tsx";
 import { Totals } from "./Totals.tsx";
 import type { Grain } from "./url.ts";
-
-const CARD_GRID =
-  "grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-x-10 gap-y-8 [&>*:last-child:nth-child(odd)]:col-span-full";
 
 const CARD_GRID_3 =
   "grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-10 gap-y-8 [&>*:last-child:nth-child(3n+1)]:col-span-full";
@@ -100,7 +95,6 @@ interface DashboardProps {
   offered: Grain[];
   onGrain: (grain: Grain) => void;
   onTransactions: () => void;
-  balances: ReactNode;
 }
 
 export const Dashboard = ({
@@ -115,7 +109,6 @@ export const Dashboard = ({
   offered,
   onGrain,
   onTransactions,
-  balances,
 }: DashboardProps) => {
   const filters = searchAsItem(all, picked);
   const names = mapRules(rules, "items");
@@ -186,33 +179,21 @@ export const Dashboard = ({
         }
       : { income: false, spend: false, band: false, trend: false, compare: [] };
 
-  const byItem = keepsItemsOnly(filters);
-  const items = (
-    <Items
-      rows={all}
-      filters={filters}
-      rules={rules}
-      onFilters={onFilters}
-      grid={CARD_GRID}
-      className="my-10"
-    />
-  );
-
   return (
     <>
-      <Totals
-        {...personView(person, { stats, prev, yearly })}
-        vsLabel={vs?.label}
-        info={
-          <ExcludedInfo
-            excluded={totals(all).excluded}
-            shown={filters.showExcluded}
-          />
-        }
-      />
+      <Section title="Summary">
+        <Totals
+          {...personView(person, { stats, prev, yearly })}
+          vsLabel={vs?.label}
+          info={
+            <ExcludedInfo
+              excluded={totals(all).excluded}
+              shown={filters.showExcluded}
+            />
+          }
+        />
 
-      {timeline(series, shown) && (
-        <div className="mb-8">
+        {timeline(series, shown) && (
           <Panel
             title={`${chartSubject(by, anyIncome, anySpend)}${GRAIN_SUFFIX[grain]}`}
             icon={MonthlyIcon}
@@ -243,12 +224,8 @@ export const Dashboard = ({
               groups={groups}
             />
           </Panel>
-        </div>
-      )}
-
-      {balances}
-
-      {byItem && items}
+        )}
+      </Section>
 
       <Breakdowns
         stats={stats}
@@ -258,8 +235,6 @@ export const Dashboard = ({
         vsLabel={vs?.label}
         minBars={minBarsOf(filters)}
       />
-
-      {!byItem && items}
     </>
   );
 };

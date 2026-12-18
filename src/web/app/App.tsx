@@ -26,12 +26,13 @@ import {
   merchantOf,
   period,
   pruneGroups,
+  searchAsItem,
   withGroupAt,
-  type Axis,
   type Filters,
 } from "../../core/select.ts";
 import type { Categorized } from "../../core/types.ts";
 import { AppSidebar, VIEW_LABEL } from "./AppSidebar.tsx";
+import { useSections } from "./sections.ts";
 import { appShortcuts } from "./appShortcuts.ts";
 import { BulkTransactions } from "./BulkTransactions.tsx";
 import { Dashboard } from "./Dashboard.tsx";
@@ -64,11 +65,13 @@ import { useConflictGuard } from "./conflictGuard.ts";
 import type { RuleTab } from "./ruleMeta.ts";
 import { FileDialog } from "./RuleDialog.tsx";
 import { RuleHeading, RuleSearch, RulesView } from "./Rules.tsx";
-import { SearchBox } from "./SearchBox.tsx";
+import { PAGE } from "./pages.ts";
+import { PageSearch } from "./SearchBox.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import { SubscriptionsView } from "./Subscriptions.tsx";
 import { TransactionsView } from "./TransactionsView.tsx";
-import { Balances } from "./Balances.tsx";
+import { Accounts } from "./Accounts.tsx";
+import { Items } from "./Items.tsx";
 import type { Balance } from "../../core/balances.ts";
 import { SidebarInset, SidebarProvider } from "./ui/sidebar.tsx";
 import { Toaster } from "./ui/sonner.tsx";
@@ -77,35 +80,18 @@ import { GRAINS, readUrl, writeUrl, type Grain } from "./url.ts";
 
 const NO_TXNS: Categorized[] = [];
 
-const NO_AXES = new Set<Axis>();
-const HIDDEN_AXES: Record<View, ReadonlySet<Axis>> = {
-  transactions: NO_AXES,
-  overview: NO_AXES,
-  recurring: new Set<Axis>(["items", "kinds"]),
-  settings: NO_AXES,
-};
-
 const ROWS = {
   noun: "transaction",
   count: (hits: Categorized[]) => hits.length,
 };
-const MATCH: Record<View, typeof ROWS> = {
-  transactions: ROWS,
-  overview: ROWS,
+const MATCH: Partial<Record<View, typeof ROWS>> = {
   recurring: {
     noun: "payee",
     count: (hits) =>
       new Set(hits.filter((t) => t.recurring).map(merchantOf)).size,
   },
-  settings: ROWS,
 };
-
-const SEARCH_HINT: Record<View, string> = {
-  transactions: "Search merchants and items",
-  overview: "Search merchants and items",
-  recurring: "Search subscriptions and bills",
-  settings: "Search merchants and items",
-};
+const matchOf = (view: View) => MATCH[view] ?? ROWS;
 const NO_BALANCES: Balance[] = [];
 
 const useNoteToast = (note: string | null, bad: boolean) =>
@@ -153,6 +139,8 @@ export const App = () => {
   const [help, setHelp] = useState(false);
   const [releases, setReleases] = useState(false);
   const header = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const sections = useSections(content);
   const hidden = useHideOnScroll(header, filters);
   useNoteToast(refresh.note, refresh.bad);
   useNoteToast(saved.note, saved.bad);
@@ -248,15 +236,22 @@ export const App = () => {
     () => txns.filter((t) => inRange(t, p.from, p.to)),
     [txns, p],
   );
+  const previous = useMemo(
+    () =>
+      p.prev
+        ? txns.filter((t) => inRange(t, p.prev!.from, p.prev!.to))
+        : NO_TXNS,
+    [txns, p],
+  );
   const scoped = view === "recurring" ? txns : inPeriod;
   const options = useFilterOptions(scoped, filters, names, kindRules);
   const specs = axisSpecs(options).filter(
-    (s) => !HIDDEN_AXES[view].has(s.axis),
+    (s) => !PAGE[view].hidden.has(s.axis),
   );
   const matching = useMemo(
     () =>
       scope
-        ? MATCH[view].count(scoped.filter((t) => matchesFilters(t, filters)))
+        ? matchOf(view).count(scoped.filter((t) => matchesFilters(t, filters)))
         : 0,
     [scope, scoped, filters, view],
   );
@@ -285,7 +280,27 @@ export const App = () => {
         offered={grains}
         onGrain={setChosenGrain}
         onTransactions={() => setView("transactions")}
-        balances={<Balances txns={loaded} anchors={balances} period={p} />}
+      />
+    ),
+    accounts: () => (
+      <Accounts
+        txns={loaded}
+        anchors={balances}
+        period={p}
+        onAccount={(account) => {
+          setFilters((f) => ({ ...clearFilters(f), accounts: [account] }));
+          setView("transactions");
+        }}
+      />
+    ),
+    items: () => (
+      <Items
+        rows={inPeriod}
+        previous={previous}
+        period={p}
+        filters={searchAsItem(inPeriod, filters)}
+        rules={rules}
+        onFilters={setFilters}
       />
     ),
     recurring: () => (
@@ -344,6 +359,7 @@ export const App = () => {
           onTheme={onTheme}
           onHelp={() => setHelp(true)}
           onReleases={() => setReleases(true)}
+          sections={sections}
         />
         <SidebarInset className="min-w-0">
           <Header
@@ -367,7 +383,7 @@ export const App = () => {
                 <RuleSearch file={ruleFile} find={find} onFind={setFind} />
               ) : (
                 <>
-                  {view !== "recurring" && (
+                  {PAGE[view].period && (
                     <PeriodPicker
                       months={months}
                       years={years}
@@ -391,20 +407,18 @@ export const App = () => {
                     scope={scope}
                     onScope={onScope}
                     matching={matching}
-                    noun={MATCH[view].noun}
+                    noun={matchOf(view).noun}
                     count={activeCount(specs, filters)}
-                    deposit={view === "overview"}
-                    toggles={view !== "recurring"}
+                    deposit={PAGE[view].deposit}
+                    toggles={PAGE[view].toggles}
                     group={editing}
                     groups={groupLabels(specs, filters, editing)}
                     onGroup={setEditing}
                   />
-                  <SearchBox
-                    hotkey
+                  <PageSearch
+                    hint={PAGE[view].search}
                     value={filters.search}
                     onChange={(search) => setFilters((f) => ({ ...f, search }))}
-                    placeholder={SEARCH_HINT[view]}
-                    className="max-sm:order-last max-sm:basis-full sm:w-64 lg:w-80"
                   />
                 </>
               )
@@ -423,7 +437,10 @@ export const App = () => {
               />
             )}
           </Header>
-          <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+          <div
+            ref={content}
+            className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6"
+          >
             {body}
           </div>
         </SidebarInset>

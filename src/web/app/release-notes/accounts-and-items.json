@@ -1,0 +1,23 @@
+{
+  "bump": "minor",
+  "highlights": [
+    {
+      "title": "Accounts and Items pages",
+      "detail": "Balances and receipt items move off Overview to their own pages, with tiles and a chart each.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Section links in the sidebar",
+      "detail": "Jump to any section of the open page. The highlight slides to the section you are in.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Filters that fit each page",
+      "detail": "Each page shows only the filters that change it.",
+      "area": "filters",
+      "kind": "improved"
+    }
+  ]
+}

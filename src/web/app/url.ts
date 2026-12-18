@@ -23,7 +23,14 @@ export type UrlState = {
 export const DEFAULT_GROUP = "Day";
 export const DEFAULT_SORT = "-date";
 
-const VIEWS: View[] = ["transactions", "overview", "recurring", "settings"];
+const VIEWS: View[] = [
+  "transactions",
+  "overview",
+  "accounts",
+  "items",
+  "recurring",
+  "settings",
+];
 const ALL_GRAINS: Grain[] = ["running", "day", "month"];
 
 export const GRAINS: Record<PeriodKind, Grain[]> = {

@@ -65,3 +65,20 @@ export const SearchBox = ({
     </InputGroup>
   );
 };
+
+interface PageSearchProps {
+  hint: string | null;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export const PageSearch = ({ hint, value, onChange }: PageSearchProps) =>
+  hint && (
+    <SearchBox
+      hotkey
+      value={value}
+      onChange={onChange}
+      placeholder={hint}
+      className="max-sm:order-last max-sm:basis-full sm:w-64 lg:w-80"
+    />
+  );
