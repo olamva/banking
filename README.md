@@ -70,13 +70,13 @@ pnpm typecheck
 
 `pnpm dev` runs Vite. The app is `src/web/app/`. `/api/txns`, `/api/refresh` and `/api/rules` are one plugin in `vite.config.ts`. The browser computes everything, because the page imports `src/core/stats.ts` directly. Local work needs no build step.
 
-Four views. _Transactions_ is the start page and shows the rows. _Overview_ shows the tiles, the charts and the receipt items behind them. _Subscriptions_ shows the recurring payees. The period picker, the filter panel and the search box choose what both show. _Rules_ edits the category files, and it takes no period and no filter. A delta compares against one year back. A rolling period, such as the last 30 days, compares against the same number of days before it.
+Four views. _Transactions_ is the start page and shows the rows. _Overview_ shows the tiles, the charts and the receipt items behind them. _Recurring_ shows the subscriptions and bills. The period picker, the filter panel and the search box choose what both show. _Rules_ edits the category files, and it takes no period and no filter. A delta compares against one year back. A rolling period, such as the last 30 days, compares against the same number of days before it.
 
 Categories, merchants, accounts and countries each filter as two lists. In a picker, a click cycles: include, then exclude, then off. A meta-click jumps to exclude. An exclusion wins. None means all.
 
 _Balances_ under the main chart of _Overview_ shows each account's balance on a date and a line per account over the period. The filters do not change it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
 
-_Subscriptions_ finds a rhythm in each payee that the bank or `rules/subscriptions.json` flags. It accepts a fixed interval, the same months each year, or an uneven gap around a fixed interval. It shows the next charge dates and a calendar, and it takes no period. A payee needs two charges. A payee with no charge for longer than its usual gap moves to _Inactive_. The _Recurring_ filter keeps only subscriptions or only bills on any page.
+_Recurring_ finds a rhythm in each payee that the bank or `rules/subscriptions.json` flags. It accepts a fixed interval, the same months each year, or an uneven gap around a fixed interval. It shows the next charge dates and a calendar, and it takes no period. A payee needs two charges. A payee with no charge for longer than its usual gap moves to _Inactive_. The _Recurring_ filter keeps only subscriptions or only bills on any page.
 
 _Logos_ in Settings maps a payee to its website or to an image link. The server fetches the logo from that site once and keeps it in `data/logos/`. No other service sees the list.
 

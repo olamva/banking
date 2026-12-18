@@ -50,7 +50,7 @@ import {
 export const VIEW_LABEL: Record<View, string> = {
   transactions: "Transactions",
   overview: "Overview",
-  subscriptions: "Subscriptions",
+  subscriptions: "Recurring",
   settings: "Settings",
 };
 

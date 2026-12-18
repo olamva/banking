@@ -2,7 +2,7 @@
   "bump": "minor",
   "highlights": [
     {
-      "title": "Subscriptions page",
+      "title": "Recurring page",
       "detail": "See subscriptions and bills with logos, costs and next dates. It replaces the Overview list.",
       "area": "app",
       "kind": "new"
