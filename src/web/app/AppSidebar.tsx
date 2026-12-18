@@ -1,10 +1,13 @@
+import { useEffect, useState, type RefObject } from "react";
 import { isRuleFile } from "../../core/ruleFiles.ts";
 import { THEMES, setTheme, type Theme } from "./data.ts";
 import type { View } from "./FilterBar.tsx";
 import {
+  AccountIcon,
   DarkThemeIcon,
   DashboardIcon,
   Icon,
+  ItemsIcon,
   KeyboardIcon,
   LightThemeIcon,
   RecurringIcon,
@@ -50,6 +53,8 @@ import {
 export const VIEW_LABEL: Record<View, string> = {
   transactions: "Transactions",
   overview: "Overview",
+  accounts: "Accounts",
+  items: "Items",
   subscriptions: "Subscriptions",
   settings: "Settings",
 };
@@ -57,6 +62,8 @@ export const VIEW_LABEL: Record<View, string> = {
 export const VIEWS: [View, typeof DashboardIcon][] = [
   ["transactions", TransactionsIcon],
   ["overview", DashboardIcon],
+  ["accounts", AccountIcon],
+  ["items", ItemsIcon],
   ["subscriptions", RecurringIcon],
   ["settings", SettingsIcon],
 ];
@@ -65,6 +72,37 @@ const THEME_ICONS = {
   system: SystemThemeIcon,
   light: LightThemeIcon,
   dark: DarkThemeIcon,
+};
+
+export type Section = { id: string; label: string };
+
+const sectionsIn = (root: HTMLElement): Section[] =>
+  [...root.querySelectorAll<HTMLElement>("[data-section]")].map((s) => ({
+    id: s.id,
+    label: s.dataset.section!,
+  }));
+
+export const useSections = (root: RefObject<HTMLElement | null>) => {
+  const [sections, setSections] = useState<Section[]>([]);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const read = () => {
+      const next = sectionsIn(el);
+      setSections((prev) =>
+        JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+      );
+    };
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(el, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["data-section"],
+    });
+    return () => watch.disconnect();
+  }, [root]);
+  return sections;
 };
 
 const title = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -79,6 +117,7 @@ interface AppSidebarProps {
   onTheme: (theme: Theme) => void;
   onHelp: () => void;
   onReleases: () => void;
+  sections: Section[];
 }
 
 export const AppSidebar = ({
@@ -91,6 +130,7 @@ export const AppSidebar = ({
   onTheme,
   onHelp,
   onReleases,
+  sections,
 }: AppSidebarProps) => {
   const { isMobile, setOpenMobile } = useSidebar();
   const close = () => isMobile && setOpenMobile(false);
@@ -150,6 +190,30 @@ export const AppSidebar = ({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {view !== "settings" && sections.length > 1 && (
+          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel>{VIEW_LABEL[view]}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {sections.map((s) => (
+                  <SidebarMenuItem key={s.id}>
+                    <SidebarMenuButton
+                      size="sm"
+                      onClick={() => {
+                        document
+                          .getElementById(s.id)
+                          ?.scrollIntoView({ behavior: "smooth" });
+                        close();
+                      }}
+                    >
+                      <span>{s.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         {view === "settings" &&
           TAB_GROUPS.map(([label, files]) => (
             <SidebarGroup

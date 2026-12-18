@@ -121,6 +121,11 @@ interface PanelProps {
   children: ReactNode;
 }
 
+const sectionProps = (title: string) => ({
+  id: `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+  "data-section": title,
+});
+
 export const Panel = ({
   title,
   icon,
@@ -131,7 +136,11 @@ export const Panel = ({
   children,
 }: PanelProps) => (
   <section
-    className={cn("flex min-w-0 flex-col gap-3 border-t pt-4", className)}
+    {...(typeof title === "string" && sectionProps(title))}
+    className={cn(
+      "flex min-w-0 scroll-mt-20 flex-col gap-3 border-t pt-4",
+      className,
+    )}
   >
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
@@ -236,3 +245,6 @@ export const StatTile = ({
     )}
   </div>
 );
+
+export const CARD_GRID =
+  "grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-x-10 gap-y-8 [&>*:last-child:nth-child(odd)]:col-span-full";

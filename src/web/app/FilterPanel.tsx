@@ -409,25 +409,29 @@ export const FilterPanel = ({
             onScope(null);
           }}
           options={
-            toggles && (
+            (toggles || deposit) && (
               <div className="mx-1 mb-1 border-t pt-1">
-                <SwitchRow
-                  label="Show internal transfers"
-                  icon={TransferIcon}
-                  tip="Moves between your accounts, card bills and funds"
-                  checked={filters.showExcluded}
-                  onChange={(showExcluded) =>
-                    onFilters({ ...filters, showExcluded })
-                  }
-                />
-                <SwitchRow
-                  label="Only with receipts"
-                  icon={ReceiptIcon}
-                  checked={filters.withReceipt}
-                  onChange={(withReceipt) =>
-                    onFilters({ ...filters, withReceipt })
-                  }
-                />
+                {toggles && (
+                  <>
+                    <SwitchRow
+                      label="Show internal transfers"
+                      icon={TransferIcon}
+                      tip="Moves between your accounts, card bills and funds"
+                      checked={filters.showExcluded}
+                      onChange={(showExcluded) =>
+                        onFilters({ ...filters, showExcluded })
+                      }
+                    />
+                    <SwitchRow
+                      label="Only with receipts"
+                      icon={ReceiptIcon}
+                      checked={filters.withReceipt}
+                      onChange={(withReceipt) =>
+                        onFilters({ ...filters, withReceipt })
+                      }
+                    />
+                  </>
+                )}
                 {deposit && (
                   <SwitchRow
                     label="Include bottle deposit"
