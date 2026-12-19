@@ -70,11 +70,13 @@ pnpm typecheck
 
 `pnpm dev` runs Vite. The app is `src/web/app/`. `/api/txns`, `/api/refresh` and `/api/rules` are one plugin in `vite.config.ts`. The browser computes everything, because the page imports `src/core/stats.ts` directly. Local work needs no build step.
 
-Six views. _Transactions_ is the start page and shows the rows. _Overview_ shows the tiles and the charts. _Accounts_ shows the account balances. _Items_ shows the items on the receipts. _Recurring_ shows the subscriptions and bills. _Settings_ edits the rule files, and it takes no period and no filter. The period picker, the filter panel and the search box choose what the other views show. Each view hides the filters that do not apply to it. The sidebar links to each section of the open view. A delta compares against one year back. A rolling period, such as the last 30 days, compares against the same number of days before it.
+Seven views. _Transactions_ is the start page and shows the rows. _Overview_ shows the tiles and the charts. _Accounts_ shows the account balances. _Items_ shows the items on the receipts. _Recurring_ shows the subscriptions and bills. _Budgets_ compares the spending of each category with a monthly target. _Settings_ edits the rule files, and it takes no period and no filter. The period picker, the filter panel and the search box choose what the other views show. Each view hides the filters that do not apply to it. The sidebar links to each section of the open view. A delta compares against one year back. A rolling period, such as the last 30 days, compares against the same number of days before it.
 
 Categories, merchants, accounts and countries each filter as two lists. In a picker, a click cycles: include, then exclude, then off. A meta-click jumps to exclude. An exclusion wins. None means all.
 
 _Accounts_ shows the total balance at the end of the period, its lowest and highest day, a line for the total or for each account, and the money in and out of each account. Only the account filter changes it. The rows reach back from the last balance that Refresh fetched, and a pending row does not count.
+
+_Budgets_ suggests a monthly target for each category from its median month over the last 12 full months. A category is fixed when bills and subscriptions make up half or more of its spending, or when it is _Fixed costs_. Fixed targets follow the median. When the flexible medians together pass the average income left after the fixed and set targets, each flexible target shrinks by the same share. A target that you set goes into `rules/budgets.json` and replaces the suggestion. The tick on each bar marks how much of the period has passed.
 
 _Recurring_ finds a rhythm in each payee that the bank or `rules/subscriptions.json` flags. It accepts a fixed interval, the same months each year, or an uneven gap around a fixed interval. It shows the next charge dates and a calendar, and it takes no period. A payee needs two charges. A payee with no charge for longer than its usual gap moves to _Inactive_. The _Recurring_ filter keeps only subscriptions or only bills on any page.
 
@@ -271,6 +273,7 @@ The other four files:
 - `rules/family.json` — relatives. **The sign decides what an entry means.** Money in is `innskudd/familie`. Money out is a repayment. An entry may be an account number.
 - `rules/payees.json` — the one name that a payee goes by. A landlord who writes the month into every payment is eleven payees to any count by name.
 - `rules/subscriptions.json` — the same patterns, setting `isSubscription`. This is a second axis and not a category.
+- `rules/budgets.json` — a monthly target in kroner for each category slug. A category with no entry follows the suggestion.
 
 `src/core/names.ts` cleans a name that **no** pattern claims: the `, CITY, COUNTRY` card tail, a BankAxept street and city, and ALL CAPS. It never touches a claimed name, because that would return `Ikea` and `H&m`.
 

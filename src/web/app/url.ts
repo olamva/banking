@@ -29,6 +29,7 @@ const VIEWS: View[] = [
   "accounts",
   "items",
   "recurring",
+  "budgets",
   "settings",
 ];
 const ALL_GRAINS: Grain[] = ["running", "day", "month"];

@@ -72,6 +72,7 @@ import { SubscriptionsView } from "./Subscriptions.tsx";
 import { TransactionsView } from "./TransactionsView.tsx";
 import { Accounts } from "./Accounts.tsx";
 import { Items } from "./Items.tsx";
+import { Budgets } from "./Budgets.tsx";
 import type { Balance } from "../../core/balances.ts";
 import { SidebarInset, SidebarProvider } from "./ui/sidebar.tsx";
 import { Toaster } from "./ui/sonner.tsx";
@@ -301,6 +302,15 @@ export const App = () => {
         filters={searchAsItem(inPeriod, filters)}
         rules={rules}
         onFilters={setFilters}
+      />
+    ),
+    budgets: () => (
+      <Budgets
+        txns={txns}
+        rows={inPeriod}
+        period={p}
+        filters={filters}
+        rules={rules}
       />
     ),
     recurring: () => (
