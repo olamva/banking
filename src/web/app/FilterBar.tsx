@@ -27,6 +27,7 @@ export type View =
   | "items"
   | "recurring"
   | "budgets"
+  | "trips"
   | "settings";
 
 interface SwitchFieldProps {
@@ -119,6 +120,7 @@ export const axisSpecs = (o: Options): AxisSpec[] => {
       label: recurringLabel,
       fullLabel: recurringLabel,
     },
+    { axis: "trips", name: "Trip", plural: "Trips", options: o.trips },
   ];
   return specs.map((s) => ({ ...s, uses: o.uses[s.axis], total: o.total }));
 };
@@ -250,6 +252,7 @@ export const FilterButton = ({
   onGroup,
 }: FilterButtonProps) => {
   const filled = !emptyGroup(filters);
+  if (specs.length === 0) return null;
   return (
     <Popover
       open={scope !== null}

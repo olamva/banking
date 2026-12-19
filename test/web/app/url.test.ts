@@ -56,6 +56,8 @@ test("a populated state round-trips, nulls included", () => {
       countriesOut: ["Norway"],
       recurring: ["bill"],
       recurringOut: ["subscription"],
+      trips: ["Japan, Mar 2026"],
+      tripsOut: [],
       or: [
         {
           ...NO_GROUP,

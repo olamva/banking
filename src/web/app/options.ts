@@ -126,6 +126,7 @@ export const useFilterOptions = (
       accounts: tally((t) => [t.account]),
       countries: tally((t) => [countryOf(t)]),
       recurring: tally((t) => (t.recurring ? [t.recurring] : [])),
+      trips: tally((t) => (t.trip ? [t.trip] : [])),
     };
   }, [inPeriod, bought, kindUses]);
   const people = useMemo(() => personMerchants(inPeriod), [inPeriod]);
@@ -148,6 +149,7 @@ export const useFilterOptions = (
     accounts,
     countries,
     recurring: ["subscription", "bill"],
+    trips: withPicked([...uses.trips.keys()], filters.trips),
     uses,
     total: inPeriod.length,
   };
