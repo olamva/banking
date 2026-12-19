@@ -1,0 +1,23 @@
+{
+  "bump": "minor",
+  "highlights": [
+    {
+      "title": "A Trips page",
+      "detail": "See the cost of each trip abroad, with the flights that you booked before it.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "Early bookings and repayments",
+      "detail": "Add an early flight or a repayment from a friend to a trip, and the cost shows what you paid.",
+      "area": "app",
+      "kind": "new"
+    },
+    {
+      "title": "A trip filter",
+      "detail": "Filter Transactions and Overview to one trip.",
+      "area": "app",
+      "kind": "new"
+    }
+  ]
+}

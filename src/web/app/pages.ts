@@ -1,4 +1,4 @@
-import type { Axis } from "../../core/select.ts";
+import { axisPairs, type Axis } from "../../core/select.ts";
 import type { View } from "./FilterBar.tsx";
 
 export type Page = {
@@ -34,6 +34,7 @@ export const PAGE: Record<View, Page> = {
       "kinds",
       "countries",
       "recurring",
+      "trips",
     ]),
     search: null,
     period: true,
@@ -48,7 +49,7 @@ export const PAGE: Record<View, Page> = {
     deposit: true,
   },
   recurring: {
-    hidden: new Set(["items", "kinds"]),
+    hidden: new Set(["items", "kinds", "trips"]),
     search: "Search subscriptions and bills",
     period: false,
     toggles: false,
@@ -62,9 +63,17 @@ export const PAGE: Record<View, Page> = {
       "kinds",
       "countries",
       "recurring",
+      "trips",
     ]),
     search: null,
     period: true,
+    toggles: false,
+    deposit: false,
+  },
+  trips: {
+    hidden: new Set(axisPairs().map(([axis]) => axis)),
+    search: null,
+    period: false,
     toggles: false,
     deposit: false,
   },
