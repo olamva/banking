@@ -33,9 +33,8 @@ Strict branch updating is off. A branch need not include current `main`.
 GitHub applies these requirements to administrators and requires resolved review conversations.
 GitHub deletes remote branches after merging.
 
-Fetch `origin/main` before merging.
-Merge `origin/main` into an outdated task branch, resolve conflicts, and push without rewriting history.
-Repeat checks for the new commit.
+Merge `origin/main` into the task branch only when GitHub reports a conflict.
+Fetch `origin/main` first, resolve the conflicts, and push without rewriting history. Repeat checks for the new commit.
 Run `pnpm check` before each push. It runs `pnpm test`, `pnpm typecheck` and `pnpm build`.
 The `.githooks/pre-push` hook runs `pnpm release:check` and `pnpm check`, and it stops a push that fails.
 The hook tests HEAD and refuses a push with uncommitted changes. Do not use `--no-verify`.
@@ -44,7 +43,7 @@ The `pr-guard.sh` hook stops `pull_request_create` and `gh pr create` when the b
 Run one test file with `node --test <file>`. Node runs TypeScript without a loader.
 A linked worktree builds to `data.local/dist`.
 Use the babysit-pr skill to check every reported result and merge the exact reviewed commit.
-Concurrent agents can encounter an outdated branch after another merge. Repeat this update cycle when GitHub refuses merging.
+Another merge can cause a new conflict. Repeat this update cycle when GitHub reports one.
 
 ## Cleanup
 

@@ -26,10 +26,14 @@ excluded rows dropped, amounts in NOK, biggest first):
 
 ## How categorisation works
 
-`src/core/categorize.ts`: patterns are case-insensitive substrings, checked in
-**file order, first match wins**, against `description + ' ' + counterparty`.
-No match → the Vipps peer rules, then the bank's own category, then `reise` if
-the card merchant's trailing ISO country is not `NOR`, then `ukategorisert`.
+`src/core/categorize.ts`: a pattern is a case-insensitive substring or a
+`/regex/`, matched against the description, the original counterparty and the
+remote account number. A key can also hold conditions: `type`, `direction`,
+`account`, `date` and `amount`. **The key with the most conditions wins.** Line
+order must never decide a category.
+No match → `rules/giro.json` for lumps, then `rules/family.json`, then the Vipps
+peer rules, then the bank's own category, then `reise` for a card row whose
+merchant's trailing country is not Norway, then `ukategorisert`.
 Person-to-person Vipps payments need no pattern: the card's `diverse/overforing`
 pair and the doubled `Vipps*Vipps*` marker each settle it on their own.
 
@@ -45,9 +49,8 @@ pair and the doubled `Vipps*Vipps*` marker each settle it on their own.
   row of the same shop, only one of which a pattern reaches.
 - **A pattern that matches nothing** in the list above — dead, or it broke when
   a merchant string changed.
-- **A pattern that is too broad** — it also catches merchants below it that
-  should land elsewhere. Order matters, so also flag a specific pattern sitting
-  _after_ a general one that swallows it.
+- **A pattern that is too broad** — it also catches merchants that should
+  land elsewhere. Narrow the pattern. Never fix a collision by moving a line.
 
 Ignore: person-to-person names, one-off travel merchants, anything under a few
 hundred kroner in total. A pattern per transaction is worse than no pattern.
@@ -57,5 +60,5 @@ hundred kroner in total. A pattern per transaction is worse than no pattern.
 Reuse the category names already in the data — do not invent a new vocabulary.
 
 For each suggestion, one line: the pattern, the category, why, and the kroner
-it moves. Then the exact JSON to add, in the order it should sit in the file.
+it moves. Then the exact JSON to add.
 Ask before editing `rules/categories.json`; after an edit, run `pnpm sb1 rebuild`.
