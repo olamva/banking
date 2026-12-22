@@ -26,6 +26,7 @@ export const AXES = {
   accounts: "accountsOut",
   countries: "countriesOut",
   recurring: "recurringOut",
+  trips: "tripsOut",
 } as const;
 
 export type Axis = keyof typeof AXES;
@@ -145,6 +146,8 @@ export const matchesFilters = (t: Categorized, f: Filters): boolean =>
     ? liveGroups(f).some((g) => matchesGroup(t, g))
     : matchesGroup(t, f);
 
+const one = (value?: string) => (value ? [value] : []);
+
 function matchesGroup(t: Categorized, f: Filters): boolean {
   if (t.excluded && !f.showExcluded) return false;
   if (f.withReceipt && !t.receipt) return false;
@@ -156,8 +159,8 @@ function matchesGroup(t: Categorized, f: Filters): boolean {
   if (!shown(f.kinds, f.kindsOut, t.kinds ?? [])) return false;
   if (!shown(f.accounts, f.accountsOut, [t.account])) return false;
   if (!shown(f.countries, f.countriesOut, [countryOf(t)])) return false;
-  if (!shown(f.recurring, f.recurringOut, t.recurring ? [t.recurring] : []))
-    return false;
+  if (!shown(f.recurring, f.recurringOut, one(t.recurring))) return false;
+  if (!shown(f.trips, f.tripsOut, one(t.trip))) return false;
   if (f.search) {
     const item = t.items?.some((k) => searchesItem(k, f.search));
     if (!searchesText(t, f.search) && !item) return false;
@@ -418,6 +421,7 @@ const REPEATED = [
   ["accounts", "acct"],
   ["countries", "co"],
   ["recurring", "rec"],
+  ["trips", "trip"],
 ] as const;
 
 function groupToParams(f: Group, p = new URLSearchParams()) {
@@ -469,31 +473,12 @@ function groupFromParams(p: URLSearchParams): Group {
     split("cat_not"),
     "cat",
   );
-  const [merchants, merchantsOut] = axis(repeated("m"), repeated("m_not"), "m");
-  const [accounts, accountsOut] = axis(
-    repeated("acct"),
-    repeated("acct_not"),
-    "acct",
-  );
-  const [countries, countriesOut] = axis(
-    repeated("co"),
-    repeated("co_not"),
-    "co",
-  );
-  return {
-    categories,
-    categoriesOut,
-    merchants,
-    merchantsOut,
-    items: repeated("it"),
-    itemsOut: repeated("it_not"),
-    kinds: repeated("ic"),
-    kindsOut: repeated("ic_not"),
-    accounts,
-    accountsOut,
-    countries,
-    countriesOut,
-    recurring: repeated("rec"),
-    recurringOut: repeated("rec_not"),
-  };
+  const rest = REPEATED.flatMap(([key, name]) => {
+    const [values, out] = axis(repeated(name), repeated(`${name}_not`), name);
+    return [
+      [key, values],
+      [AXES[key], out],
+    ];
+  });
+  return { categories, categoriesOut, ...Object.fromEntries(rest) } as Group;
 }
