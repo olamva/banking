@@ -18,6 +18,7 @@ export const MAP_FILES = [
   "prices",
   "logos",
   "budgets",
+  "trips",
 ] as const;
 export const LIST_FILES = [
   "family",
@@ -43,6 +44,7 @@ export const FILE_LABEL: Record<RuleFile, string> = {
   prices: "Prices",
   logos: "Logos",
   budgets: "Budgets",
+  trips: "Trips",
   labels: "Category names",
   family: "Family",
   subscriptions: "Subscriptions",
@@ -70,6 +72,8 @@ export const RULE_NOTE: Record<RuleFile, string> = {
     "Payee name to its website, such as telenor.no, or an image link. The app gets each logo once and keeps it.",
   budgets:
     "Category slug to a monthly target in kroner. A category with no rule follows the suggestion on the Budgets page.",
+  trips:
+    "One transaction to the start date of its trip, or none to keep it out of every trip. The Trips page writes these when you add or remove a row.",
   family:
     "A relative, by name or by account number. Money in is from family. Money out is a repayment.",
   subscriptions: "A pattern that makes a subscription certain.",
@@ -94,7 +98,7 @@ export const RULE_GROUPS: [string, RuleFile[]][] = [
       "logos",
     ],
   ],
-  ["Planning", ["budgets"]],
+  ["Planning", ["budgets", "trips"]],
 ];
 
 export const isMapFile = (file: RuleFile): boolean =>

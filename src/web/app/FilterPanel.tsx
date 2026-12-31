@@ -21,6 +21,7 @@ import {
   CounterpartyIcon,
   CountryIcon,
   RecurringIcon,
+  TripIcon,
   ExpandIcon,
   Icon,
   ItemCategoryIcon,
@@ -71,6 +72,7 @@ const AXIS_ICON: Record<Axis, IconSvgElement> = {
   accounts: AccountIcon,
   countries: CountryIcon,
   recurring: RecurringIcon,
+  trips: TripIcon,
 };
 
 const TOP = 5;

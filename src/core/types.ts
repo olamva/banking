@@ -40,4 +40,5 @@ export type Categorized = Classified & {
   items?: string[];
   kinds?: string[];
   recurring?: "subscription" | "bill";
+  trip?: string;
 };

@@ -73,6 +73,7 @@ import { TransactionsView } from "./TransactionsView.tsx";
 import { Accounts } from "./Accounts.tsx";
 import { Items } from "./Items.tsx";
 import { Budgets } from "./Budgets.tsx";
+import { Trips, useTrips } from "./Trips.tsx";
 import type { Balance } from "../../core/balances.ts";
 import { SidebarInset, SidebarProvider } from "./ui/sidebar.tsx";
 import { Toaster } from "./ui/sonner.tsx";
@@ -159,10 +160,11 @@ export const App = () => {
     [anchors, filters],
   );
   const kindRules = mapRules(saved, "item-categories");
-  const txns = useMemo(
+  const known = useMemo(
     () => withRecurring(withItems(loaded, names, kindRules)),
     [loaded, names, kindRules],
   );
+  const { trips, txns } = useTrips(known, mapRules(saved, "trips"));
   const { rules, pending } = useConflictGuard(saved, txns);
   const ready = txns.length > 0;
   const months = useMemo(() => distinctMonths(txns), [txns]);
@@ -257,6 +259,12 @@ export const App = () => {
     [scope, scoped, filters, view],
   );
 
+  const showRows = (only: Partial<Filters>, within?: string) => {
+    setFilters((f) => ({ ...clearFilters(f), ...only }));
+    if (within) setChosen(within);
+    setView("transactions");
+  };
+
   const views: Record<View, () => ReactNode> = {
     settings: () => (
       <RulesView
@@ -288,10 +296,7 @@ export const App = () => {
         txns={loaded}
         anchors={balances}
         period={p}
-        onAccount={(account) => {
-          setFilters((f) => ({ ...clearFilters(f), accounts: [account] }));
-          setView("transactions");
-        }}
+        onAccount={(account) => showRows({ accounts: [account] })}
       />
     ),
     items: () => (
@@ -313,16 +318,19 @@ export const App = () => {
         rules={rules}
       />
     ),
+    trips: () => (
+      <Trips
+        trips={trips}
+        rules={rules}
+        onTransactions={(name, within) => showRows({ trips: [name] }, within)}
+      />
+    ),
     recurring: () => (
       <SubscriptionsView
         txns={txns}
         logos={mapRules(saved, "logos")}
         filters={filters}
-        onTransactions={(name) => {
-          setFilters((f) => ({ ...clearFilters(f), merchants: [name] }));
-          setChosen("all");
-          setView("transactions");
-        }}
+        onTransactions={(name) => showRows({ merchants: [name] }, "all")}
         onNot={(txn) => setFiling({ txn, file: "not-subscriptions" })}
       />
     ),
